@@ -1,0 +1,176 @@
+{
+ "id": "nbr5410",
+ "icone": "⚡",
+ "titulo": "NBR 5410 — Instalações elétricas de baixa tensão",
+ "subtitulo": "Curso completo: dos fundamentos ao projeto e à verificação",
+ "fonte": "ABNT NBR 5410:2004 (versão corrigida 2008), vigente e em processo de revisão. Conteúdo didático com palavras próprias; não substitui a norma.",
+ "aviso": "Material de estudo. Antes de aplicar em projeto ou obra, confira os valores na norma original. Trabalho em eletricidade exige profissional qualificado (NR-10).",
+ "aulas": [
+  {
+   "id": "aula-01",
+   "titulo": "Fundamentos, estrutura e conceitos",
+   "resumo": "Para que serve a norma, onde se aplica, grandezas elétricas, definições essenciais e influências externas.",
+   "arquivo": "aula-01.md"
+  },
+  {
+   "id": "aula-02",
+   "titulo": "Proteção contra choques elétricos",
+   "resumo": "Efeitos da corrente no corpo, proteção básica e supletiva, seccionamento automático, SELV/PELV e o DR em detalhe.",
+   "arquivo": "aula-02.md"
+  },
+  {
+   "id": "aula-03",
+   "titulo": "Aterramento e equipotencialização",
+   "resumo": "Esquemas TN, TT e IT, eletrodos, BEP e condutores de proteção.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-04",
+   "titulo": "Proteção contra sobrecorrentes",
+   "resumo": "Sobrecarga e curto-circuito, disjuntores e curvas B/C/D, coordenação Ib ≤ In ≤ Iz.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-05",
+   "titulo": "Dimensionamento de condutores",
+   "resumo": "Métodos de instalação, capacidade de condução, fatores de correção, seções mínimas e queda de tensão.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-06",
+   "titulo": "Projeto residencial na prática",
+   "resumo": "Previsão de cargas, divisão de circuitos, quadro de distribuição e um projeto completo de exemplo.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-07",
+   "titulo": "Locais especiais",
+   "resumo": "Banheiros e seus volumes, piscinas, áreas externas e canteiros de obra.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-08",
+   "titulo": "Sobretensões e DPS",
+   "resumo": "Origem dos surtos, classes de DPS, onde instalar e como ligar.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-09",
+   "titulo": "Verificação final, manutenção e documentação",
+   "resumo": "Inspeção visual, ensaios, responsabilidades, manutenção periódica e relação com a NR-10.",
+   "arquivo": null
+  }
+ ],
+ "prova": [
+  {
+   "p": "Até qual tensão em corrente alternada a NBR 5410 se aplica?",
+   "op": [
+    "220 V",
+    "380 V",
+    "1000 V",
+    "13 800 V"
+   ],
+   "c": 2,
+   "exp": "A NBR 5410 cobre baixa tensão: até 1000 V em CA (ou 1500 V em CC). Acima disso entram normas de média tensão, como a NBR 14039."
+  },
+  {
+   "p": "Qual a sensibilidade do DR exigido como proteção adicional em banheiros e áreas molhadas?",
+   "op": [
+    "Até 30 mA",
+    "100 mA",
+    "300 mA",
+    "500 mA"
+   ],
+   "c": 0,
+   "exp": "O DR de alta sensibilidade, de no máximo 30 mA, é o que protege pessoas contra choque. Valores maiores servem mais para proteção contra incêndio."
+  },
+  {
+   "p": "Qual a cor obrigatória do condutor neutro?",
+   "op": [
+    "Preto",
+    "Verde-amarelo",
+    "Azul-claro",
+    "Vermelho"
+   ],
+   "c": 2,
+   "exp": "Neutro é azul-claro. Verde-amarelo (ou verde) é reservado ao condutor de proteção (terra)."
+  },
+  {
+   "p": "Qual a seção mínima de cobre para um circuito de tomadas?",
+   "op": [
+    "1,0 mm²",
+    "1,5 mm²",
+    "2,5 mm²",
+    "4,0 mm²"
+   ],
+   "c": 2,
+   "exp": "Circuitos de força (tomadas) têm mínimo de 2,5 mm². Iluminação: 1,5 mm². Sinalização e controle: 0,5 mm²."
+  },
+  {
+   "p": "Na regra Ib ≤ In ≤ Iz, o que o disjuntor está protegendo principalmente?",
+   "op": [
+    "O equipamento ligado na tomada",
+    "O condutor (fio) do circuito",
+    "O medidor da concessionária",
+    "O DPS"
+   ],
+   "c": 1,
+   "exp": "O disjuntor é escolhido para proteger o fio: sua corrente nominal (In) não pode passar da capacidade de condução do condutor (Iz)."
+  },
+  {
+   "p": "No esquema TN-C, por que não se pode usar DR no trecho com condutor PEN?",
+   "op": [
+    "Porque o DR fica caro demais",
+    "Porque neutro e proteção passam juntos e o DR não detecta a fuga",
+    "Porque o TN-C não tem neutro",
+    "Porque o TN-C só existe em média tensão"
+   ],
+   "c": 1,
+   "exp": "No PEN, neutro e proteção são o mesmo condutor. A corrente de fuga volta pelo próprio PEN, que passaria dentro do DR, e ele não enxergaria a diferença."
+  },
+  {
+   "p": "Qual a queda de tensão máxima permitida nos circuitos terminais?",
+   "op": [
+    "2%",
+    "4%",
+    "7%",
+    "10%"
+   ],
+   "c": 1,
+   "exp": "Nos circuitos terminais, o limite é 4% em qualquer caso. No total, 5% a partir do ponto de entrega em BT ou 7% com transformador ou gerador próprio."
+  },
+  {
+   "p": "Na cozinha, qual a regra mínima de quantidade de tomadas pelo perímetro?",
+   "op": [
+    "1 a cada 5 m",
+    "1 a cada 3,5 m (ou fração)",
+    "1 por parede",
+    "2 por cômodo, independente do tamanho"
+   ],
+   "c": 1,
+   "exp": "Cozinhas, copas, áreas de serviço e lavanderias: 1 tomada a cada 3,5 m de perímetro ou fração, e ainda 1 em cada bancada de 30 cm ou mais. Salas e dormitórios: 1 a cada 5 m."
+  },
+  {
+   "p": "Um ar-condicionado com corrente nominal de 15 A deve ser ligado como?",
+   "op": [
+    "Em qualquer tomada de uso geral",
+    "No circuito de iluminação",
+    "Em circuito independente (TUE)",
+    "Em extensão com filtro de linha"
+   ],
+   "c": 2,
+   "exp": "Equipamentos com corrente nominal acima de 10 A precisam de circuito independente, a tomada de uso específico (TUE)."
+  },
+  {
+   "p": "Quem é responsável pela verificação inicial de uma instalação nova ou modificada?",
+   "op": [
+    "A concessionária de energia",
+    "O executor da instalação",
+    "O fabricante dos disjuntores",
+    "Ninguém: só é exigida em indústrias"
+   ],
+   "c": 1,
+   "exp": "A verificação inicial (inspeção visual e ensaios) é do executor, antes de colocar a instalação em uso. As verificações periódicas ficam com o usuário."
+  }
+ ]
+}
