@@ -16,6 +16,19 @@ function sequencia(dias) {
   return n;
 }
 
+function melhorSequencia(dias) {
+  const ks = Object.keys(dias).filter(k => (dias[k].l || 0) + (dias[k].e || 0) >= 5).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of ks) { run = prev && (new Date(k) - new Date(prev)) === 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+  return best;
+}
+function manchete(minHoje, meta, seq) {
+  if (minHoje >= meta) return ['Meta batida hoje', `Você cumpriu os ${meta} min do dia. Mais uma página ou uma tela de estudo sempre conta.`];
+  if (seq >= 3) return [`${seq} dias seguidos`, 'Constância é o que transforma leitura em conhecimento. Não quebre a corrente hoje.'];
+  if (minHoje > 0) return ['Bom começo', `Faltam ${Math.ceil(meta - minHoje)} min para a meta de hoje.`];
+  return ['Vamos começar?', 'Alguns minutos de leitura ou de estudo já contam para a sua sequência.'];
+}
+
 export async function showHome() {
   app.innerHTML = `<section class="page home"><p class="sub">Carregando…</p></section>`;
   const [frase, nome, metas] = await Promise.all([fraseDoDia(), nomeUsuario(), lerMetas()]);
@@ -39,23 +52,30 @@ export async function showHome() {
 
   const notasCurso = id => dados.quiz.filter(q => q.curso_id === id).map(q => q.acertos / q.total);
 
+  const [tit, subt] = manchete(minHoje, metas.min_dia || 20, seq);
   app.innerHTML = `<section class="page home">
-    <div class="topo">
-      <div><p class="sub" style="margin:0;">${dataLonga()}</p>
-      <h1>${saud()}${nome ? ', ' + esc(nome) : ''}</h1></div>
-      <button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button>
+    <div class="hero">
+      <img src="img/hero.webp" alt="">
+      <div class="topo">
+        <div><p class="sub" style="margin:0">${dataLonga()}</p>
+        <h1 style="margin:2px 0 0;font-size:24px">${saud()}${nome ? ', ' + esc(nome) : ''}</h1></div>
+        <button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button>
+      </div>
+    </div>
+    <h2 class="manchete">${tit}</h2><p>${subt}</p>
+
+    <div class="stats">
+      <div><b>${Math.round(minHoje)}</b><small>min hoje</small></div>
+      <div><b>${seq}</b><small>sequência</small></div>
+      <div><b>${melhorSequencia(dados.dias)}</b><small>recorde</small></div>
+    </div>
+    <div class="card">
+      <div class="ch"><b>Meta do dia</b><small>${Math.round(minHoje)} de ${metas.min_dia} min${pctMeta >= 1 ? ' · ✓' : ''}</small></div>
+      <div class="bar big" style="margin:0"><i style="width:${pctMeta * 100}%"></i></div>
     </div>
 
     ${frase ? `<figure class="frase"><div class="fq">“</div><blockquote>${esc(frase.texto)}</blockquote>
       <figcaption>— ${esc(frase.autor)}${frase.obra ? `<span> · ${esc(frase.obra)}</span>` : ''}</figcaption></figure>` : ''}
-
-    <div class="kpis">
-      <div class="kpi">
-        <div class="ring" style="--p:${pctMeta}"><span>${Math.round(minHoje)}<small>min</small></span></div>
-        <div><b>Hoje</b><small>meta ${metas.min_dia} min${pctMeta >= 1 ? ' · ✓ cumprida' : ''}</small></div>
-      </div>
-      <div class="kpi"><div class="fogo">🔥<b>${seq}</b></div><div><b>Sequência</b><small>${seq === 1 ? 'dia' : 'dias'} seguidos</small></div></div>
-    </div>
 
     <div class="card">
       <div class="ch"><b>Últimos 7 dias</b><small>${fmtMin(totalSemana)}</small></div>

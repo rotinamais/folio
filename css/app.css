@@ -1,7 +1,7 @@
 :root{--pad:22px;--radius:14px;--fs:19px;--lh:1.6;--font:'Literata',Georgia,serif}
-body[data-theme=claro]{--bg:#fbfaf7;--fg:#222;--muted:#777;--card:#fff;--line:#e6e2da;--accent:#b5651d;--soft:#f3efe7}
-body[data-theme=sepia]{--bg:#f4ecd8;--fg:#4a3b2a;--muted:#8a7660;--card:#faf4e6;--line:#e2d6bc;--accent:#a0522d;--soft:#ece1c7}
-body[data-theme=escuro]{--bg:#121212;--fg:#ddd8cc;--muted:#8d887d;--card:#1d1d1c;--line:#2e2d2a;--accent:#e0a458;--soft:#242321}
+body[data-theme=claro]{--bg:#FFF6F4;--fg:#2B2526;--muted:#8A7A7B;--card:#fff;--line:#F1DAD7;--accent:#E5484D;--accent2:#9B2C34;--soft:#FBE8E6;--pattern:url(../img/padrao-claro.webp)}
+body[data-theme=sepia]{--bg:#f4ecd8;--fg:#4a3b2a;--muted:#8a7660;--card:#faf4e6;--line:#e2d6bc;--accent:#C2453F;--accent2:#8a2f2a;--soft:#ece1c7;--pattern:none}
+body[data-theme=escuro]{--bg:#171213;--fg:#EDE3E2;--muted:#9B8C8D;--card:#221A1C;--line:#33282A;--accent:#F0646A;--accent2:#c84a52;--soft:#2C2224;--pattern:url(../img/padrao-escuro.webp)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg)}
 body{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:16px;transition:background .2s,color .2s}
@@ -162,3 +162,35 @@ body[data-theme=escuro] .box.norma{background:#2d2614;color:#ecd9a6}
 .pre.code,pre.code{background:var(--soft);padding:10px;border-radius:8px;overflow-x:auto;font-size:.8em}
 .pagina.fim{text-align:center;padding-top:12vh}.pagina.fim .big{font-size:64px}.pagina.fim h2{color:var(--fg)}
 .pagina.fim .btn{margin:6px 0}
+
+/* ===== Visual coral (v3) ===== */
+body:not(.reading){background-image:var(--pattern);background-size:100% auto;background-repeat:repeat-y}
+h1{font-family:'Atkinson Hyperlegible',sans-serif;font-weight:700;letter-spacing:-.02em}
+.page h1{font-size:30px}
+.btn{background:var(--accent);box-shadow:0 6px 16px color-mix(in oklab,var(--accent) 35%,transparent)}
+.card,.kpi,.mod,.aula,.book{box-shadow:0 2px 10px rgba(155,44,52,.06)}
+body[data-theme=escuro] .card,body[data-theme=escuro] .kpi,body[data-theme=escuro] .mod,body[data-theme=escuro] .aula,body[data-theme=escuro] .book{box-shadow:none}
+/* barra de abas flutuante */
+#tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(92vw,420px);border:1px solid var(--line);border-radius:999px;padding:6px;gap:4px;box-shadow:0 10px 30px rgba(43,37,38,.14);background:color-mix(in oklab,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#tabbar button{border-radius:999px;padding:7px 0 6px;font-size:11px}
+#tabbar button.on{background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--accent)}
+#app{padding-bottom:110px}
+/* topo do Início */
+.hero{position:relative;margin:0 calc(-1 * var(--pad));padding:calc(env(safe-area-inset-top) + 8px) var(--pad) 0;background:linear-gradient(#EACCCE,#F2DCDD 55%,var(--bg))}
+.hero img{display:block;width:100%;max-width:520px;margin:0 auto;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.hero .topo{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:var(--pad);right:var(--pad)}
+.hero .topo .sub{color:#7a4f53}
+body[data-theme=escuro] .hero{margin:0;padding:calc(env(safe-area-inset-top) + 56px) 0 0;background:none}
+body[data-theme=escuro] .hero img{border-radius:22px;-webkit-mask-image:none;mask-image:none;opacity:.92}
+body[data-theme=escuro] .hero .topo{top:calc(env(safe-area-inset-top) + 8px);left:0;right:0}
+body[data-theme=escuro] .hero .topo .sub{color:var(--muted)}
+.home.page{padding-top:0}
+.manchete{font-size:30px;line-height:1.1;margin:14px 0 6px}
+.manchete+p{color:var(--muted);margin:0 0 16px;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 6px;margin-bottom:14px}
+.stats b{display:block;font-size:28px;letter-spacing:-.02em;color:var(--fg)}
+.stats small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stats div+div{border-left:1px solid var(--line)}
+.frase{background:linear-gradient(160deg,color-mix(in oklab,var(--accent) 12%,var(--card)),var(--card))}
+.pilha .e,.leg .e{background:var(--accent2)}
+.manchete{font-family:'Atkinson Hyperlegible',sans-serif;font-weight:700;letter-spacing:-.02em}
