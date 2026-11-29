@@ -55,7 +55,7 @@ export async function showHome() {
   const [tit, subt] = manchete(minHoje, metas.min_dia || 20, seq);
   app.innerHTML = `<section class="page home">
     <div class="hero">
-      <img src="img/hero.webp" alt="">
+      <img class="h-claro" src="img/hero.webp" alt=""><img class="h-escuro" src="img/hero-escuro.webp" alt="">
       <div class="topo">
         <div><p class="sub" style="margin:0">${dataLonga()}</p>
         <h1 style="margin:2px 0 0;font-size:24px">${saud()}${nome ? ', ' + esc(nome) : ''}</h1></div>
