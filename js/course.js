@@ -1,5 +1,5 @@
 import { ls } from './db.js';
-import { app, esc, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav, linhaPosicao } from './app.js';
+import { app, esc, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { md, parseAula } from './md.js';
 import { iniciarTempo, pararTempo, salvarAula, salvarQuiz, progressoCursos } from './cloud.js';
 
@@ -89,7 +89,7 @@ async function abrirAula(c, idx, substituir) {
     ${barraNav('Tela')}
     <div class="indice" id="indice" hidden><div class="ih"><b>Telas da aula</b><button class="ic" id="fx">✕</button></div><ol>${aula.paginas.map((p, i) => `<li><button data-p="${i}">${i === 0 ? 'Abertura e objetivos' : esc((p.match(/^##+\s+(.+)$/m) || [, 'Tela ' + (i + 1)])[1])}</button></li>`).join('')}<li><button data-p="${total - 1}">Fim da aula e questionário</button></li></ol></div>
     <div class="chrome top"><button class="ic" id="close">←</button><span class="t">${esc(aula.titulo)}</span></div>
-    ${painelAjustes(linhaPosicao)}
+    ${painelAjustes()}
   </div>`;
   const rd = document.getElementById('rd'), slide = document.getElementById('slide');
   document.getElementById('close').onclick = voltar;
@@ -112,7 +112,6 @@ async function abrirAula(c, idx, substituir) {
     document.getElementById('foot').textContent = `${pg + 1} / ${total}`;
     document.getElementById('pv').disabled = pg === 0;
     document.getElementById('nx').disabled = fim;
-    document.getElementById('scrub').value = Math.round(pg / (total - 1) * 1000);
     document.querySelectorAll('#indice button[data-p]').forEach(b => b.classList.toggle('on', +b.dataset.p === pg));
     if (fim) {
       const qz = document.getElementById('qz');
@@ -129,7 +128,6 @@ async function abrirAula(c, idx, substituir) {
   document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); next(); };
   document.getElementById('foot').onclick = document.getElementById('ix').onclick = () => { rd.classList.remove('ui'); indice.hidden = false; };
   document.getElementById('fx').onclick = () => indice.hidden = true;
-  document.getElementById('scrub').onchange = e => { const n = Math.round(e.target.value / 1000 * (total - 1)); if (n !== pg) { const d = n > pg ? 1 : -1; pg = n; show(d); } };
   indice.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => { const n = +b.dataset.p, d = n > pg ? 1 : -1; pg = n; indice.hidden = true; show(d); });
   slide.onclick = e => {
     if (e.target.closest('button, a, table, .diagram')) return;

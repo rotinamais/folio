@@ -1,5 +1,5 @@
 import { db, ls } from './db.js';
-import { app, esc, prefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav, linhaPosicao } from './app.js';
+import { app, esc, prefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { iniciarTempo } from './cloud.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
@@ -54,7 +54,7 @@ function renderShell() {
       <span class="t">${esc(cur.meta.title)}</span>
       ${isPdf ? `<button class="ic" id="mode" title="Alternar modo">${cur.mode === 'leitura' ? '📄' : '📝'}</button>` : ''}
     </div>
-    ${painelAjustes(linhaPosicao)}
+    ${painelAjustes()}
   </div>`;
   const rd = document.getElementById('rd');
   document.getElementById('close').onclick = voltar;
@@ -65,7 +65,6 @@ function renderShell() {
   document.getElementById('foot').onclick = document.getElementById('ix').onclick = () => abrirIndice('ix');
   document.getElementById('fx').onclick = () => document.getElementById('indice').hidden = true;
   document.querySelectorAll('#indice .tabs button').forEach(b => b.onclick = () => abrirIndice(b.dataset.t));
-  document.getElementById('scrub').onchange = e => cur.seek?.(e.target.value / 1000);
   document.querySelectorAll('#selbar .cor').forEach(b => b.onclick = () => criarMarca(b.dataset.cor));
   document.getElementById('selnota').onclick = () => criarMarca('amarelo', true);
   const mb = document.getElementById('mode');
@@ -109,7 +108,6 @@ function closeReader() { cur?.destroy?.(); cur = null; go('biblioteca'); }
 function setFoot(text, pct) {
   const f = document.getElementById('foot'); if (f) f.textContent = text || '•••';
   if (pct != null) { const a = document.getElementById('pv'), b = document.getElementById('nx'); if (a) a.disabled = pct <= 0.0001; if (b) b.disabled = pct >= 0.9999; }
-  const p = document.getElementById('scrub'); if (p && pct != null) p.value = Math.round(pct * 1000);
   if (pct != null) updateMeta(cur.id, { pct });
   mostrarSelbar(false);
 }
@@ -154,7 +152,7 @@ async function abrirIndice(aba) {
   lista.innerHTML = '<p class="sub">Carregando…</p>';
   const itens = (await cur.sumario?.()) || [];
   lista.innerHTML = itens.length ? `<ol class="sumario">${itens.map((it, i) => `<li class="n${it.nivel}"><button data-i="${i}">${esc(it.titulo)}</button></li>`).join('')}</ol>`
-    : '<p class="sub">Este livro não tem sumário nem títulos identificados. Use a barra de posição no menu Aa.</p>';
+    : '<p class="sub">Este livro não tem sumário nem títulos identificados.</p>';
   lista.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { box.hidden = true; cur.irSumario?.(itens[+b.dataset.i]); });
 }
 
@@ -219,7 +217,7 @@ async function sumarioPdf(pdf) {
 
 async function extractText(pdf, onProg) {
   const out = [];
-  let para = null; // parágrafo aberto (pode continuar na próxima página)
+  let para = null, capitular = null; // parágrafo aberto (pode continuar na próxima página)
   const flush = () => { if (para) { out.push(`<p>${esc(para)}</p>`); para = null; } };
   let totalChars = 0;
   for (let n = 1; n <= pdf.numPages; n++) {
@@ -246,7 +244,11 @@ async function extractText(pdf, onProg) {
     const lens = L.map(l => l.t.length).sort((a, b) => a - b), maxLen = lens[Math.floor(lens.length * 0.9)] || 60;
     L.forEach((l, i) => {
       const prev = L[i - 1];
-      const nivel = l.t.length < 120 ? (l.h > medH * 1.6 ? 2 : l.h > medH * 1.2 ? 3 : 0) : 0;
+      // letra capitular (primeira letra grande do parágrafo): junta ao texto seguinte
+      if (/^\p{L}{1,2}$/u.test(l.t) && l.h > medH * 1.2) { flush(); capitular = l.t; return; }
+      if (capitular) { flush(); para = capitular + l.t; capitular = null; return; }
+      let nivel = l.t.length < 120 ? (l.h > medH * 1.6 ? 2 : l.h > medH * 1.2 ? 3 : 0) : 0;
+      if (!nivel && l.t.length >= 4 && l.t.length < 70 && l.t === l.t.toLocaleUpperCase('pt-BR') && /\p{Lu}{3}/u.test(l.t) && !/^https?:/i.test(l.t)) nivel = 3;
       if (nivel) { flush(); out.push(`<h${nivel}>${esc(l.t)}</h${nivel}>`); return; }
       const bigGap = prev && (prev.y - l.y) > gap * 1.45;
       const prevShort = prev && prev.t.length < maxLen * 0.75 && /[.!?:;"”)]$/.test(prev.t);
@@ -264,10 +266,10 @@ async function extractText(pdf, onProg) {
 async function reflowMode(content) {
   const pdf = await getPdf();
   let cache = await db.get('texts', cur.id);
-  if (!cache || cache.v !== 3) {
+  if (!cache || cache.v !== 4) {
     const ld = document.getElementById('ld');
     const r = await extractText(pdf, (n, t) => ld.textContent = `Preparando leitura… página ${n} de ${t}`);
-    cache = { id: cur.id, v: 3, ...r };
+    cache = { id: cur.id, v: 4, ...r };
     await db.put('texts', cache);
   }
   if (cache.scanned) {
@@ -279,7 +281,8 @@ async function reflowMode(content) {
   const G = 48;
   let page = 0, pages = 1, W = 0;
   const layout = (keepPct) => {
-    W = flow.parentElement.clientWidth;
+    W = Math.floor(flow.parentElement.getBoundingClientRect().width);
+    flow.style.width = W + 'px'; // largura inteira: evita o deslocamento acumulado entre páginas
     flow.style.columnWidth = W + 'px'; flow.style.columnGap = G + 'px';
     pages = Math.max(1, Math.round((flow.scrollWidth + G) / (W + G)));
     page = Math.min(pages - 1, Math.round(keepPct * (pages - 1)));
@@ -338,6 +341,8 @@ async function reflowMode(content) {
   };
   lerMarcas().forEach(m => { try { envolver(m); } catch {} });
 
+  // mantém a página alinhada (seleção de texto ou gestos podem rolar a coluna)
+  flow.addEventListener('scroll', () => { if (!temSelecao() && Math.abs(flow.scrollLeft - page * (W + G)) > 1) flow.scrollLeft = page * (W + G); });
   flow.addEventListener('click', e => {
     const mk = e.target.closest('mark.mk');
     if (mk && !temSelecao()) return abrirNota(mk.dataset.id);
@@ -346,7 +351,7 @@ async function reflowMode(content) {
   const onSel = () => {
     const sel = cur?.marcador?.selecao();
     if (sel) { cur._sel = sel; clearTimeout(cur._st); mostrarSelbar(true); }
-    else { clearTimeout(cur._st); cur._st = setTimeout(() => mostrarSelbar(false), 400); }
+    else { clearTimeout(cur._st); cur._st = setTimeout(() => { mostrarSelbar(false); const f = document.getElementById('flow'); if (f && cur.relayout) f.dispatchEvent(new Event('scroll')); }, 400); }
   };
   document.addEventListener('selectionchange', onSel);
   cur.destroy = () => document.removeEventListener('selectionchange', onSel);
