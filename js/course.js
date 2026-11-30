@@ -1,6 +1,7 @@
 import { ls } from './db.js';
 import { app, esc, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { md, parseAula } from './md.js';
+import { masc, sorteio } from './mascote.js';
 import { iniciarTempo, pararTempo, salvarAula, salvarQuiz, progressoCursos } from './cloud.js';
 
 let mermaid;
@@ -23,7 +24,7 @@ export function pctCurso(curso, prog) {
 
 // ---------- Lista de cursos ----------
 export async function showStudies() {
-  app.innerHTML = `<section class="page"><h1>Estudos</h1><p class="sub">Cursos em aulas, com questionário em cada aula e prova final.</p><div class="mods" id="mods">Carregando…</div></section>`;
+  app.innerHTML = `<section class="page"><div class="balao">${masc('lumi-acenando')}<div><h1 style="margin:0">Estudos</h1><p class="sub" style="margin:4px 0 0">Eu sou a Profa. Lumi! Cursos em aulas, com questionário em cada aula e prova final.</p></div></div><div class="mods" id="mods">Carregando…</div></section>`;
   const list = await getJSON(BASE + 'index.json').catch(() => []);
   const prog = progressoCursos();
   const cursos = await Promise.all(list.map(c => getJSON(`${BASE}${c.id}/curso.json`).catch(() => null)));
@@ -48,7 +49,7 @@ export async function showCurso(id) {
   window.scrollTo(0, 0);
   app.innerHTML = `<section class="page">
     <button class="back" id="bk">← Estudos</button>
-    <h1>${c.icone} ${esc(c.titulo)}</h1>
+    <div class="balao">${masc('lumi-quadro')}<h1 style="margin:0">${esc(c.titulo)}</h1></div>
     <p class="sub">${esc(c.subtitulo)}</p>
     <div class="bar big"><i style="width:${pctCurso(c, { [id]: prog }) * 100}%"></i></div>
     ${c.aviso ? `<div class="aviso">${esc(c.aviso)}</div>` : ''}
@@ -104,11 +105,11 @@ async function abrirAula(c, idx, substituir) {
     slide.className = 'slide' + (dir ? (dir > 0 ? ' in-r' : ' in-l') : '');
     slide.scrollTop = 0;
     slide.innerHTML = fim
-      ? `<div class="pagina fim"><div class="big">🎓</div><h2>Fim da aula ${idx + 1}</h2><p>${esc(a.titulo)}</p>
+      ? `<div class="pagina fim">${masc(sorteio(['lumi-formatura', 'lumi-aplaudindo', 'lumi-reverencia']), 'grande')}<h2>Fim da aula ${idx + 1}</h2><p>${esc(a.titulo)}</p>
           ${aula.quiz.length ? `<button class="btn" id="qz">Questionário da aula (${aula.quiz.length} perguntas)</button>` : ''}
           ${c.aulas[idx + 1]?.arquivo ? `<p><button class="btn ghost" id="prox">Próxima aula →</button></p>` : ''}
           <p><button class="btn ghost" id="vt">Voltar ao curso</button></p></div>`
-      : `<article class="pagina">${md(aula.paginas[pg])}</article>`;
+      : `<article class="pagina">${pg === 0 ? `<div class="balao abre">${masc(sorteio(['lumi-apresentando', 'lumi-explicando', 'lumi-ponteiro', 'lumi-giz']))}<p>Bem-vindo à aula! Siga as telas no seu ritmo. No fim tem um questionário rápido.</p></div>` : ''}${md(aula.paginas[pg])}</article>`;
     document.getElementById('foot').textContent = `${pg + 1} / ${total}`;
     document.getElementById('pv').disabled = pg === 0;
     document.getElementById('nx').disabled = fim;
@@ -162,13 +163,14 @@ export function startQuiz({ titulo, perguntas, curso, aula }) {
       <p class="sub" style="margin:0">${esc(titulo)}</p>
       <div class="qhead"><span>Pergunta ${i + 1} de ${qs.length}</span><span>${hits} acerto(s)</span></div>
       <div class="prog"><i style="width:${(i / qs.length) * 100}%"></i></div>
-      <p class="q">${esc(q.p)}</p>
+      <div class="qtopo">${masc(sorteio(['lumi-duvida', 'lumi-lupa', 'lumi-em-pe', 'lumi-confiante']), 'qm')}<p class="q">${esc(q.p)}</p></div>
       ${q.ops.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}
       <div id="after"></div></section>`;
     document.getElementById('bk').onclick = sair;
     document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       const k = +b.dataset.k, ok = q.ops[k].ok;
       if (ok) hits++; else wrong.push(q);
+      const qm = document.querySelector('.qm'); if (qm) qm.src = `img/mascote/${ok ? sorteio(['lumi-joinha', 'lumi-aplaudindo', 'lumi-piscando']) : sorteio(['lumi-triste', 'lumi-de-novo'])}.webp`;
       document.querySelectorAll('.opt').forEach((x, j) => { x.disabled = true; if (q.ops[j].ok) x.classList.add('ok'); else if (j === k) x.classList.add('bad'); });
       document.getElementById('after').innerHTML = `<div class="exp"><b>${ok ? 'Correto!' : 'Não foi dessa vez.'}</b> ${esc(q.exp)}</div>
         <button class="btn" id="nx">${i + 1 < qs.length ? 'Próxima' : 'Ver resultado'}</button>`;
@@ -181,6 +183,7 @@ export function startQuiz({ titulo, perguntas, curso, aula }) {
     const r = hits / qs.length;
     const msg = r >= 0.8 ? 'Excelente! Conteúdo dominado.' : r >= 0.6 ? 'Bom resultado. Revise os pontos abaixo.' : 'Vale rever a aula e tentar de novo.';
     app.innerHTML = `<section class="page result">
+      ${masc(r >= 0.8 ? sorteio(['lumi-medalha', 'lumi-formatura', 'lumi-prova-estrela']) : r >= 0.6 ? 'lumi-joinha' : sorteio(['lumi-de-novo', 'lumi-coracao']), 'grande')}
       <div class="big">${hits}/${qs.length}</div><p>${msg}</p>
       ${wrong.length ? `<div style="text-align:left"><h3>Para revisar</h3>${wrong.map(q => `<div class="exp"><b>${esc(q.p)}</b><br>${esc(q.exp)}</div>`).join('')}</div>` : ''}
       <p><button class="btn" id="again">Refazer</button> <button class="btn ghost" id="bk">Voltar ao curso</button></p></section>`;

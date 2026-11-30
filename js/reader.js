@@ -1,6 +1,7 @@
 import { db, ls } from './db.js';
 import { app, esc, prefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { iniciarTempo } from './cloud.js';
+import { masc, aviso, sorteio, CAPITULO } from './mascote.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
 let pdfjsLib;
@@ -23,9 +24,27 @@ export async function openReader(id) {
   document.body.classList.add('reading');
   iniciarTempo('leitura');
   cur = { id, meta, blob: rec.blob, mode: meta.type === 'epub' ? 'epub' : (meta.mode || 'leitura') };
+  const marcos = meta.marcos || {};
+  [25, 50, 75, 100].forEach(m => { if ((meta.pct || 0) * 100 >= m - 2) marcos[m] = 1; }); // não repete marcos já passados
+  updateMeta(id, { marcos });
   pushBack(closeReader);
   renderShell();
   await startMode();
+  if (!meta.boasVindas) { updateMeta(id, { boasVindas: 1 }); setTimeout(() => aviso('folix-acenando', 'Boa leitura!', 'Toque nas laterais para virar a página e no centro para o menu. Eu apareço nos marcos do livro.'), 900); }
+  cur.pausa = setTimeout(() => cur && aviso(sorteio(['folix-cafe', 'folix-meditando', 'folix-bocejando']), 'Que tal uma pausa?', 'Você está lendo há 30 minutos. Descanse os olhos um pouquinho.', 6000), 30 * 60000);
+}
+
+const MARCOS = {
+  25: ['folix-joinha', 'Um quarto do livro!', 'Você já leu 25%. Continue nesse ritmo.'],
+  50: ['folix-bandeira', 'Metade do caminho!', 'Você chegou a 50% do livro.'],
+  75: ['folix-chama', 'Reta final!', 'Já são 75%. Falta pouco.'],
+  100: ['folix-trofeu', 'Livro concluído! 🎉', 'Parabéns! Mais um livro para a sua estante.'],
+};
+function checarMarcos(pct) {
+  const m = getMeta(cur.id)?.marcos || {};
+  for (const k of [25, 50, 75, 100]) {
+    if (!m[k] && pct * 100 >= (k === 100 ? 98 : k)) { m[k] = 1; updateMeta(cur.id, { marcos: m }); aviso(...MARCOS[k]); break; }
+  }
 }
 
 // ---------- Marcações (marca-texto + observações), guardadas por livro ----------
@@ -103,12 +122,12 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', () => { clearTimeout(deb); deb = setTimeout(() => cur?.relayout?.(), 200); });
 
-function closeReader() { cur?.destroy?.(); cur = null; go('biblioteca'); }
+function closeReader() { clearTimeout(cur?.pausa); cur?.destroy?.(); cur = null; go('biblioteca'); }
 
 function setFoot(text, pct) {
   const f = document.getElementById('foot'); if (f) f.textContent = text || '•••';
   if (pct != null) { const a = document.getElementById('pv'), b = document.getElementById('nx'); if (a) a.disabled = pct <= 0.0001; if (b) b.disabled = pct >= 0.9999; }
-  if (pct != null) updateMeta(cur.id, { pct });
+  if (pct != null) { updateMeta(cur.id, { pct }); checarMarcos(pct); }
   mostrarSelbar(false);
 }
 
@@ -268,7 +287,9 @@ async function reflowMode(content) {
   let cache = await db.get('texts', cur.id);
   if (!cache || cache.v !== 4) {
     const ld = document.getElementById('ld');
-    const r = await extractText(pdf, (n, t) => ld.textContent = `Preparando leitura… página ${n} de ${t}`);
+    ld.innerHTML = `${masc('folix-virando-pagina', 'carregando')}<p id="ldt">Preparando a leitura…</p>`;
+    const ldt = document.getElementById('ldt');
+    const r = await extractText(pdf, (n, t) => ldt.textContent = `Preparando a leitura… página ${n} de ${t}`);
     cache = { id: cur.id, v: 4, ...r };
     await db.put('texts', cache);
   }
@@ -278,6 +299,9 @@ async function reflowMode(content) {
   }
   content.innerHTML = `<div class="flowwrap"><div class="flow" id="flow">${cache.html}</div></div>`;
   const flow = document.getElementById('flow');
+  // o Fólix abre cada capítulo (títulos principais)
+  const caps = flow.querySelectorAll('h2');
+  if (caps.length && caps.length <= 80) caps.forEach((h, i) => h.insertAdjacentHTML('beforebegin', `<figure class="cap-masc">${masc(CAPITULO[i % CAPITULO.length])}</figure>`));
   const G = 48;
   let page = 0, pages = 1, W = 0;
   const layout = (keepPct) => {

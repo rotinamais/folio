@@ -1,4 +1,5 @@
 import { app, esc, go, getMetas, pushBack } from './app.js';
+import { masc } from './mascote.js';
 import { openReader } from './reader.js';
 import { showCurso, pctCurso } from './course.js';
 import { user, login, logout, fraseDoDia, nomeUsuario, dadosPainel, lerMetas, salvarMetas, hojeISO } from './cloud.js';
@@ -21,6 +22,15 @@ function melhorSequencia(dias) {
   let best = 0, run = 0, prev = null;
   for (const k of ks) { run = prev && (new Date(k) - new Date(prev)) === 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
   return best;
+}
+function poseInicio(minHoje, meta, seq) {
+  const h = new Date().getHours();
+  if (minHoje >= meta) return 'folix-trofeu';
+  if (seq >= 3) return 'folix-chama';
+  if (minHoje > 0) return 'folix-correndo';
+  if (h >= 21 || h < 5) return 'folix-bocejando';
+  if (h < 11) return 'folix-cafe';
+  return 'folix-acenando';
 }
 function manchete(minHoje, meta, seq) {
   if (minHoje >= meta) return ['Meta batida hoje', `Você cumpriu os ${meta} min do dia. Mais uma página ou uma tela de estudo sempre conta.`];
@@ -62,7 +72,7 @@ export async function showHome() {
         <button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button>
       </div>
     </div>
-    <h2 class="manchete">${tit}</h2><p>${subt}</p>
+    <div class="balao">${masc(poseInicio(minHoje, metas.min_dia || 20, seq))}<div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
 
     <div class="stats">
       <div><b>${Math.round(minHoje)}</b><small>min hoje</small></div>

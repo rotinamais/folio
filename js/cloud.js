@@ -64,6 +64,7 @@ function somarLocal(tipo, min) {
   d[k] = d[k] || { l: 0, e: 0 };
   d[k][tipo === 'estudo' ? 'e' : 'l'] += min;
   ls.set('dias', d);
+  dispatchEvent(new CustomEvent('folio:minutos', { detail: { hoje: k, total: d[k].l + d[k].e } }));
 }
 
 let tick = null, ativo = null, acc = 0, ultimoToque = Date.now();

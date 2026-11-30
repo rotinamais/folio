@@ -2,6 +2,7 @@ import { db, ls } from './db.js';
 import { openReader, apagarMarcasDoLivro } from './reader.js';
 import { showStudies } from './course.js';
 import { showHome } from './home.js';
+import { masc } from './mascote.js';
 import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo } from './cloud.js';
 
 export const app = document.getElementById('app');
@@ -57,6 +58,7 @@ tabs.forEach(b => b.onclick = () => { limparPilha(); go(b.dataset.tab); });
 export function go(tab, soMarcar) {
   aba = tab;
   if (tab !== 'inicio' && !guarda) { guarda = true; history.pushState({ folio: 0 }, ''); }
+  document.querySelector('.toastm')?.remove();
   tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.body.classList.remove('reading');
   pararTempo();
@@ -118,7 +120,7 @@ export function showLibrary() {
         <span class="meta">${b.type.toUpperCase()} · ${Math.round((b.pct || 0) * 100)}%</span>
         <span class="bar"><i style="width:${(b.pct || 0) * 100}%"></i></span>
       </button>`).join('')}</div>`
-    : `<p class="empty">Nenhum livro ainda.<br>Toque em <b>Adicionar arquivo</b> para começar.<br><br>Dica: PDF escaneado? Abra antes no Google Drive como Google Docs (faz o OCR) ou converta no Calibre para EPUB.</p>`}
+    : `<p class="empty">${masc('folix-placa', 'vazio')}Nenhum livro ainda.<br>Toque em <b>Adicionar arquivo</b> para começar.<br><br>Dica: PDF escaneado? Abra antes no Google Drive como Google Docs (faz o OCR) ou converta no Calibre para EPUB.</p>`}
   </section>`;
   app.querySelector('#add').onclick = () => picker.click();
   app.querySelectorAll('.book').forEach(el => el.onclick = e => {
