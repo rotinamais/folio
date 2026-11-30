@@ -85,7 +85,8 @@ async function abrirAula(c, idx) {
   iniciarTempo('estudo');
   app.innerHTML = `<div class="reader" id="rd">
     <div class="slide" id="slide"></div>
-    <div class="foot" id="foot"></div>
+    <div class="pnav" id="pnav"><button id="pv" aria-label="Tela anterior">‹</button><button id="foot" class="pc" aria-label="Índice das telas"></button><button id="nx" aria-label="Próxima tela">›</button></div>
+    <div class="indice" id="indice" hidden><div class="ih"><b>Telas da aula</b><button class="ic" id="fx">✕</button></div><ol>${aula.paginas.map((p, i) => `<li><button data-p="${i}">${i === 0 ? 'Abertura e objetivos' : esc((p.match(/^##+\s+(.+)$/m) || [, 'Tela ' + (i + 1)])[1])}</button></li>`).join('')}<li><button data-p="${total - 1}">Fim da aula e questionário</button></li></ol></div>
     <div class="chrome top"><button class="ic" id="close">←</button><span class="t">${esc(aula.titulo)}</span></div>
     <div class="chrome bot">
       <div class="row"><label>Tema</label><div class="seg" id="theme">${['claro', 'sepia', 'escuro'].map(t => `<button data-v="${t}" class="${prefs.theme === t ? 'on' : ''}">${{ claro: 'Claro', sepia: 'Sépia', escuro: 'Escuro' }[t]}</button>`).join('')}</div></div>
@@ -115,6 +116,9 @@ async function abrirAula(c, idx) {
           <p><button class="btn ghost" id="vt">Voltar ao curso</button></p></div>`
       : `<article class="pagina">${md(aula.paginas[pg])}</article>`;
     document.getElementById('foot').textContent = `${pg + 1} / ${total}`;
+    document.getElementById('pv').disabled = pg === 0;
+    document.getElementById('nx').disabled = fim;
+    document.querySelectorAll('#indice button[data-p]').forEach(b => b.classList.toggle('on', +b.dataset.p === pg));
     if (fim) {
       const qz = document.getElementById('qz');
       if (qz) qz.onclick = () => { pararTempo(); startQuiz({ titulo: a.titulo, perguntas: aula.quiz, curso: c.id, aula: a.id, voltar: () => showCurso(c.id) }); };
@@ -125,6 +129,12 @@ async function abrirAula(c, idx) {
   };
   const next = () => { if (pg < total - 1) { pg++; show(1); } };
   const prev = () => { if (pg > 0) { pg--; show(-1); } };
+  const indice = document.getElementById('indice');
+  document.getElementById('pv').onclick = () => { rd.classList.remove('ui'); prev(); };
+  document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); next(); };
+  document.getElementById('foot').onclick = () => { rd.classList.remove('ui'); indice.hidden = false; };
+  document.getElementById('fx').onclick = () => indice.hidden = true;
+  indice.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => { const n = +b.dataset.p, d = n > pg ? 1 : -1; pg = n; indice.hidden = true; show(d); });
   slide.onclick = e => {
     if (e.target.closest('button, a, table, .diagram')) return;
     const x = e.clientX / innerWidth;

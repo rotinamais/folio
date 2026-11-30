@@ -31,7 +31,7 @@ function renderShell() {
   app.innerHTML = `<div class="reader" id="rd">
     <div id="content"></div>
     <div class="tapzones" id="taps"><div data-a="prev"></div><div class="mid" data-a="ui"></div><div data-a="next"></div></div>
-    <div class="foot" id="foot"></div>
+    <div class="pnav" id="pnav"><button id="pv" aria-label="Página anterior">‹</button><button id="foot" class="pc" aria-label="Ajustes e posição"></button><button id="nx" aria-label="Próxima página">›</button></div>
     <div class="chrome top">
       <button class="ic" id="close" aria-label="Voltar">←</button>
       <span class="t">${esc(cur.meta.title)}</span>
@@ -53,6 +53,9 @@ function renderShell() {
   </div>`;
   const rd = document.getElementById('rd');
   document.getElementById('close').onclick = closeReader;
+  document.getElementById('pv').onclick = () => { rd.classList.remove('ui'); cur.prev?.(); };
+  document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); cur.next?.(); };
+  document.getElementById('foot').onclick = () => rd.classList.toggle('ui');
   const mb = document.getElementById('mode');
   if (mb) mb.onclick = async () => {
     cur.mode = cur.mode === 'leitura' ? 'original' : 'leitura';
@@ -95,7 +98,8 @@ window.addEventListener('resize', () => { clearTimeout(deb); deb = setTimeout(()
 function closeReader() { cur?.destroy?.(); cur = null; go('biblioteca'); }
 
 function setFoot(text, pct) {
-  const f = document.getElementById('foot'); if (f) f.textContent = text;
+  const f = document.getElementById('foot'); if (f) f.textContent = text || '•••';
+  if (pct != null) { const a = document.getElementById('pv'), b = document.getElementById('nx'); if (a) a.disabled = pct <= 0.0001; if (b) b.disabled = pct >= 0.9999; }
   const p = document.getElementById('pos'); if (p && pct != null) p.value = Math.round(pct * 1000);
   if (pct != null) updateMeta(cur.id, { pct });
 }
@@ -236,6 +240,8 @@ async function originalMode(content) {
   };
   box.addEventListener('scroll', () => { clearTimeout(box._t); box._t = setTimeout(onScroll, 150); });
   cur.seek = p => box.scrollTop = p * (box.scrollHeight - box.clientHeight);
+  cur.next = () => box.scrollBy({ top: box.clientHeight * 0.9, behavior: 'smooth' });
+  cur.prev = () => box.scrollBy({ top: -box.clientHeight * 0.9, behavior: 'smooth' });
   cur.destroy = () => io.disconnect();
   requestAnimationFrame(() => { cur.seek(cur.meta.pct || 0); onScroll(); });
 }
