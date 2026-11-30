@@ -288,3 +288,18 @@ body[data-theme=escuro] mark.mk{background:color-mix(in oklab,var(--c) 38%,trans
 .toastm .masc{width:76px;flex:none}
 .toastm b{display:block;font-size:16px;margin-bottom:2px}
 .toastm span{color:var(--muted);font-size:14px;line-height:1.35}
+
+/* ===== v12: marcadores e trava ===== */
+#bmk{color:var(--fg)}
+#bmk.on{color:var(--accent)}
+#bmk.on svg path{fill:currentColor}
+#bmk svg{display:block;margin:0 auto}
+.fita{position:absolute;top:0;right:18px;z-index:6;width:22px;height:40px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 6px rgba(0,0,0,.2);pointer-events:none;animation:fitacai .3s ease-out}
+.fita[hidden]{display:none}
+@keyframes fitacai{from{transform:translateY(-100%)}}
+.voltachip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:8;background:var(--accent);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:10px 16px;box-shadow:0 8px 20px color-mix(in oklab,var(--accent) 40%,transparent);white-space:nowrap}
+.voltachip[hidden]{display:none}
+.reader.ui .voltachip{display:none}
+.mklist b{display:block;font-size:13px;color:var(--accent);margin-bottom:2px}
+.navbar .pnav button{min-width:40px}
+.navbar .pnav .pc{white-space:nowrap;min-width:78px;font-size:12px}

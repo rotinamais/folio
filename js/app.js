@@ -1,5 +1,5 @@
 import { db, ls } from './db.js';
-import { openReader, apagarMarcasDoLivro } from './reader.js';
+import { openReader, apagarMarcasDoLivro, apagarMarcadoresDoLivro } from './reader.js';
 import { showStudies } from './course.js';
 import { showHome } from './home.js';
 import { masc } from './mascote.js';
@@ -158,7 +158,7 @@ export const getMeta = id => metas().find(x => x.id === id);
 async function removeBook(id) {
   const b = getMeta(id);
   if (!b || !confirm(`Remover "${b.title}" deste aparelho?`)) return;
-  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id);
+  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id); apagarMarcadoresDoLivro(id);
   ls.set('books', metas().filter(x => x.id !== id));
   showLibrary();
 }
