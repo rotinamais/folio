@@ -1,5 +1,5 @@
-import { db } from './db.js';
-import { app, esc, prefs, applyPrefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
+import { db, ls } from './db.js';
+import { app, esc, prefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav, linhaPosicao } from './app.js';
 import { iniciarTempo } from './cloud.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
@@ -12,6 +12,7 @@ async function loadPdfJs() {
   return pdfjsLib;
 }
 
+const CORES = { amarelo: '#FFD84D', rosa: '#FF8FA0', verde: '#7FD99A', azul: '#8DB8FF' };
 let cur = null; // estado do leitor aberto
 
 export async function openReader(id) {
@@ -27,26 +28,46 @@ export async function openReader(id) {
   await startMode();
 }
 
+// ---------- Marcações (marca-texto + observações), guardadas por livro ----------
+const chaveMk = () => 'marcas:' + cur.id;
+const lerMarcas = () => ls.get(chaveMk(), []);
+const gravarMarcas = m => ls.set(chaveMk(), m);
+export const apagarMarcasDoLivro = id => { try { localStorage.removeItem('folio:marcas:' + id); } catch {} };
+
 function renderShell() {
   const isPdf = cur.meta.type === 'pdf';
   app.innerHTML = `<div class="reader" id="rd">
     <div id="content"></div>
-    <div class="tapzones" id="taps"><div data-a="prev"></div><div class="mid" data-a="ui"></div><div data-a="next"></div></div>
+    <div class="tapzones" id="taps"><div data-a="prev"></div><div class="mid"></div><div data-a="next"></div></div>
     ${barraNav('Página')}
+    <div class="selbar" id="selbar" hidden>
+      ${Object.keys(CORES).map(c => `<button class="cor" data-cor="${c}" style="background:${CORES[c]}" aria-label="Marcar ${c}"></button>`).join('')}
+      <button class="selnota" id="selnota">📝 Nota</button>
+    </div>
+    <div class="indice" id="indice" hidden>
+      <div class="ih"><div class="tabs"><button data-t="ix">Índice</button><button data-t="mk">Marcações</button></div><button class="ic" id="fx" aria-label="Fechar">✕</button></div>
+      <div id="ixlist"></div>
+    </div>
+    <div class="indice notaed" id="notaed" hidden></div>
     <div class="chrome top">
       <button class="ic" id="close" aria-label="Voltar">←</button>
       <span class="t">${esc(cur.meta.title)}</span>
       ${isPdf ? `<button class="ic" id="mode" title="Alternar modo">${cur.mode === 'leitura' ? '📄' : '📝'}</button>` : ''}
     </div>
-    ${painelAjustes()}
+    ${painelAjustes(linhaPosicao)}
   </div>`;
   const rd = document.getElementById('rd');
   document.getElementById('close').onclick = voltar;
   document.getElementById('bk').onclick = voltar;
   document.getElementById('pv').onclick = () => { rd.classList.remove('ui'); cur.prev?.(); };
   document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); cur.next?.(); };
-  document.getElementById('foot').onclick = document.getElementById('aa').onclick = () => rd.classList.toggle('ui');
+  document.getElementById('aa').onclick = () => rd.classList.toggle('ui');
+  document.getElementById('foot').onclick = document.getElementById('ix').onclick = () => abrirIndice('ix');
+  document.getElementById('fx').onclick = () => document.getElementById('indice').hidden = true;
+  document.querySelectorAll('#indice .tabs button').forEach(b => b.onclick = () => abrirIndice(b.dataset.t));
   document.getElementById('scrub').onchange = e => cur.seek?.(e.target.value / 1000);
+  document.querySelectorAll('#selbar .cor').forEach(b => b.onclick = () => criarMarca(b.dataset.cor));
+  document.getElementById('selnota').onclick = () => criarMarca('amarelo', true);
   const mb = document.getElementById('mode');
   if (mb) mb.onclick = async () => {
     cur.mode = cur.mode === 'leitura' ? 'original' : 'leitura';
@@ -55,26 +76,30 @@ function renderShell() {
     await startMode();
   };
   document.getElementById('taps').onclick = e => {
-    const a = e.target.dataset.a;
-    if (a === 'ui') rd.classList.toggle('ui');
-    else { rd.classList.remove('ui'); a === 'next' ? cur.next?.() : cur.prev?.(); }
+    const a = e.target.dataset.a; if (!a) return;
+    rd.classList.remove('ui'); a === 'next' ? cur.next?.() : cur.prev?.();
   };
-  // swipe
-  let sx = null;
-  rd.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+  // deslizar para virar (ignora quando está selecionando texto)
+  let sx = null, st = 0;
+  rd.addEventListener('touchstart', e => { sx = e.touches[0].clientX; st = Date.now(); }, { passive: true });
   rd.addEventListener('touchend', e => {
     if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Date.now() - st > 450 || temSelecao() || e.target.closest('.indice, .chrome, .navbar, .selbar')) return;
     if (Math.abs(dx) > 50 && cur.mode !== 'original') dx < 0 ? cur.next?.() : cur.prev?.();
   }, { passive: true });
   ligarAjustes(changed);
 }
 
+const temSelecao = () => { const s = getSelection(); return s && !s.isCollapsed && s.toString().trim().length > 0; };
+function alternarUI() { if (!temSelecao()) document.getElementById('rd')?.classList.toggle('ui'); }
+function mostrarSelbar(v) { const b = document.getElementById('selbar'); if (b) b.hidden = !v; }
+
 let deb;
 function changed() { clearTimeout(deb); deb = setTimeout(() => cur.relayout?.(), 120); }
 
 window.addEventListener('keydown', e => {
-  if (!cur) return;
-  if (e.key === 'ArrowRight' || e.key === ' ') cur.next?.();
+  if (!cur || e.target.closest?.('textarea')) return;
+  if (e.key === 'ArrowRight') cur.next?.();
   if (e.key === 'ArrowLeft') cur.prev?.();
 });
 window.addEventListener('resize', () => { clearTimeout(deb); deb = setTimeout(() => cur?.relayout?.(), 200); });
@@ -86,11 +111,12 @@ function setFoot(text, pct) {
   if (pct != null) { const a = document.getElementById('pv'), b = document.getElementById('nx'); if (a) a.disabled = pct <= 0.0001; if (b) b.disabled = pct >= 0.9999; }
   const p = document.getElementById('scrub'); if (p && pct != null) p.value = Math.round(pct * 1000);
   if (pct != null) updateMeta(cur.id, { pct });
+  mostrarSelbar(false);
 }
 
 async function startMode() {
   cur.destroy?.();
-  Object.assign(cur, { next: null, prev: null, seek: null, relayout: null, destroy: null });
+  Object.assign(cur, { next: null, prev: null, seek: null, relayout: null, destroy: null, marcador: null, sumario: null, irSumario: null });
   const original = cur.mode === 'original';
   document.getElementById('taps').style.display = original ? 'none' : 'flex';
   ['fontrow', 'sizerow', 'lhrow', 'mgrow'].forEach(r => document.getElementById(r).style.display = original ? 'none' : 'flex');
@@ -106,11 +132,89 @@ async function startMode() {
   }
 }
 
+// ---------- Índice e lista de marcações ----------
+async function abrirIndice(aba) {
+  const box = document.getElementById('indice'), lista = document.getElementById('ixlist');
+  document.getElementById('rd').classList.remove('ui');
+  document.querySelectorAll('#indice .tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === aba));
+  box.hidden = false;
+  if (aba === 'mk') {
+    const ms = lerMarcas().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+    lista.innerHTML = ms.length ? `<ul class="mklist">${ms.map(m => `<li><button data-id="${m.id}"><i style="background:${CORES[m.cor]}"></i>
+      <span><q>${esc(m.texto)}</q>${m.nota ? `<em>📝 ${esc(m.nota)}</em>` : ''}</span></button></li>`).join('')}</ul>`
+      : `<p class="sub">Nenhuma marcação ainda.<br>Pressione e arraste sobre o texto para selecionar e escolha uma cor ou 📝 Nota.${cur.mode === 'original' ? '<br>As marcações funcionam no modo Leitura (📝 no topo).' : ''}</p>`;
+    lista.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => {
+      box.hidden = true;
+      const m = lerMarcas().find(x => x.id === b.dataset.id);
+      if (!cur.marcador && cur.meta.type === 'pdf') { cur.mode = 'leitura'; updateMeta(cur.id, { mode: 'leitura' }); const mb = document.getElementById('mode'); if (mb) mb.textContent = '📄'; await startMode(); }
+      cur.marcador?.ir(m);
+    });
+    return;
+  }
+  lista.innerHTML = '<p class="sub">Carregando…</p>';
+  const itens = (await cur.sumario?.()) || [];
+  lista.innerHTML = itens.length ? `<ol class="sumario">${itens.map((it, i) => `<li class="n${it.nivel}"><button data-i="${i}">${esc(it.titulo)}</button></li>`).join('')}</ol>`
+    : '<p class="sub">Este livro não tem sumário nem títulos identificados. Use a barra de posição no menu Aa.</p>';
+  lista.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { box.hidden = true; cur.irSumario?.(itens[+b.dataset.i]); });
+}
+
+// ---------- Criar e editar marcações ----------
+async function criarMarca(cor, comNota) {
+  const sel = (await cur.marcador?.selecao()) || cur._sel;
+  cur._sel = null;
+  mostrarSelbar(false);
+  if (!sel) return;
+  const m = { id: 'm' + Date.now().toString(36), ancora: sel.ancora, ordem: sel.ordem, texto: sel.texto, cor, nota: '', data: new Date().toISOString() };
+  gravarMarcas([...lerMarcas(), m]);
+  cur.marcador.aplicar(m);
+  cur.marcador.limpar();
+  if (comNota) abrirNota(m.id);
+}
+
+function abrirNota(id) {
+  const m = lerMarcas().find(x => x.id === id); if (!m) return;
+  const ed = document.getElementById('notaed');
+  ed.innerHTML = `<div class="ih"><b>Marcação</b><button class="ic" id="nfx" aria-label="Fechar">✕</button></div>
+    <blockquote>${esc(m.texto)}</blockquote>
+    <div class="cores">${Object.keys(CORES).map(c => `<button class="cor ${c === m.cor ? 'on' : ''}" data-cor="${c}" style="background:${CORES[c]}"></button>`).join('')}</div>
+    <textarea id="ntx" rows="4" placeholder="Escreva sua observação…">${esc(m.nota)}</textarea>
+    <div class="acoes"><button class="btn ghost" id="ndel">Excluir</button><button class="btn" id="nsv">Salvar</button></div>`;
+  ed.hidden = false;
+  let cor = m.cor;
+  ed.querySelectorAll('.cor').forEach(b => b.onclick = () => { cor = b.dataset.cor; ed.querySelectorAll('.cor').forEach(x => x.classList.toggle('on', x === b)); });
+  document.getElementById('nfx').onclick = () => ed.hidden = true;
+  document.getElementById('nsv').onclick = () => {
+    const ms = lerMarcas(), x = ms.find(k => k.id === id); if (!x) return;
+    if (x.cor !== cor) { cur.marcador?.remover(x); x.cor = cor; cur.marcador?.aplicar(x); }
+    x.nota = document.getElementById('ntx').value.trim(); gravarMarcas(ms); ed.hidden = true;
+  };
+  document.getElementById('ndel').onclick = () => {
+    if (!confirm('Excluir esta marcação?')) return;
+    cur.marcador?.remover(m); gravarMarcas(lerMarcas().filter(k => k.id !== id)); ed.hidden = true;
+  };
+}
+
 // ================= PDF: modo Leitura (texto reorganizado) =================
 async function getPdf() {
   const lib = await loadPdfJs();
   if (!cur.pdf) cur.pdf = await lib.getDocument({ data: await cur.blob.arrayBuffer() }).promise;
   return cur.pdf;
+}
+
+// Sumário do próprio PDF (marcadores), com o número da página
+async function sumarioPdf(pdf) {
+  if (cur.outline) return cur.outline;
+  const ol = await pdf.getOutline().catch(() => null), out = [];
+  const walk = async (items, nivel) => {
+    for (const it of items || []) {
+      let pg = null;
+      try { let d = it.dest; if (typeof d === 'string') d = await pdf.getDestination(d); if (d?.[0]) pg = (await pdf.getPageIndex(d[0])) + 1; } catch {}
+      out.push({ titulo: it.title, nivel, pg });
+      if (nivel < 3) await walk(it.items, nivel + 1);
+    }
+  };
+  await walk(ol, 1);
+  return (cur.outline = out);
 }
 
 async function extractText(pdf, onProg) {
@@ -132,6 +236,7 @@ async function extractText(pdf, onProg) {
     }
     const L = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() }))
       .filter(l => l.t && !/^\d{1,4}$/.test(l.t)); // remove números de página
+    out.push(`<a class="pm" data-p="${n}"></a>`); // marca de página (para o índice)
     if (!L.length) continue;
     totalChars += L.reduce((s, l) => s + l.t.length, 0);
     const hs = L.map(l => l.h).sort((a, b) => a - b), medH = hs[Math.floor(hs.length / 2)];
@@ -159,10 +264,10 @@ async function extractText(pdf, onProg) {
 async function reflowMode(content) {
   const pdf = await getPdf();
   let cache = await db.get('texts', cur.id);
-  if (!cache || cache.v !== 2) {
+  if (!cache || cache.v !== 3) {
     const ld = document.getElementById('ld');
     const r = await extractText(pdf, (n, t) => ld.textContent = `Preparando leitura… página ${n} de ${t}`);
-    cache = { id: cur.id, v: 2, ...r };
+    cache = { id: cur.id, v: 3, ...r };
     await db.put('texts', cache);
   }
   if (cache.scanned) {
@@ -185,10 +290,66 @@ async function reflowMode(content) {
     const pct = pages > 1 ? page / (pages - 1) : 1;
     setFoot(`${page + 1} de ${pages} · ${Math.round(pct * 100)}%`, pct);
   };
+  const paginaDe = el => {
+    const x = el.getBoundingClientRect().left - flow.getBoundingClientRect().left + flow.scrollLeft;
+    return Math.max(0, Math.min(pages - 1, Math.floor((x + 4) / (W + G))));
+  };
+  const irPara = el => { if (el) { page = paginaDe(el); show(); } };
   cur.next = () => { if (page < pages - 1) { page++; show(); } };
   cur.prev = () => { if (page > 0) { page--; show(); } };
   cur.seek = p => { page = Math.round(p * (pages - 1)); show(); };
   cur.relayout = () => layout(pages > 1 ? page / (pages - 1) : 0);
+
+  // Índice: sumário do PDF; se não houver, os títulos encontrados no texto
+  cur.sumario = async () => {
+    const ol = (await sumarioPdf(pdf)).filter(x => x.pg);
+    if (ol.length) return ol.map(x => ({ ...x, el: () => flow.querySelector(`a.pm[data-p="${x.pg}"]`) }));
+    return [...flow.querySelectorAll('h2, h3')].slice(0, 400).map(h => ({ titulo: h.textContent, nivel: h.tagName === 'H2' ? 1 : 2, el: () => h }));
+  };
+  cur.irSumario = it => irPara(it.el());
+
+  // Marca-texto: posição guardada como início/fim no texto do livro
+  const offsetDe = (node, off) => { const r = document.createRange(); r.setStart(flow, 0); r.setEnd(node, off); return r.toString().length; };
+  const envolver = m => {
+    const { ini, fim } = m.ancora, tw = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT), alvos = [];
+    let pos = 0, n;
+    while ((n = tw.nextNode())) {
+      const a = pos, b = pos + n.nodeValue.length; pos = b;
+      if (b <= ini) continue; if (a >= fim) break;
+      alvos.push([n, Math.max(0, ini - a), Math.min(n.nodeValue.length, fim - a)]);
+    }
+    for (const [node, s, e] of alvos) {
+      let t = node; if (s > 0) t = t.splitText(s); if (e - s < t.nodeValue.length) t.splitText(e - s);
+      const mk = document.createElement('mark'); mk.className = 'mk'; mk.dataset.id = m.id; mk.style.setProperty('--c', CORES[m.cor]);
+      t.parentNode.insertBefore(mk, t); mk.appendChild(t);
+    }
+  };
+  cur.marcador = {
+    aplicar: envolver,
+    remover: m => { flow.querySelectorAll(`mark[data-id="${m.id}"]`).forEach(k => k.replaceWith(...k.childNodes)); flow.normalize(); },
+    ir: m => irPara(flow.querySelector(`mark[data-id="${m.id}"]`)),
+    limpar: () => { getSelection().removeAllRanges(); show(); },
+    selecao: () => {
+      const s = getSelection(); if (!s || s.isCollapsed || !flow.contains(s.anchorNode)) return null;
+      const r = s.getRangeAt(0), ini = offsetDe(r.startContainer, r.startOffset), fim = offsetDe(r.endContainer, r.endOffset);
+      const texto = r.toString().replace(/\s+/g, ' ').trim();
+      return fim > ini && texto ? { ancora: { ini, fim }, ordem: ini, texto: texto.slice(0, 400) } : null;
+    },
+  };
+  lerMarcas().forEach(m => { try { envolver(m); } catch {} });
+
+  flow.addEventListener('click', e => {
+    const mk = e.target.closest('mark.mk');
+    if (mk && !temSelecao()) return abrirNota(mk.dataset.id);
+    alternarUI();
+  });
+  const onSel = () => {
+    const sel = cur?.marcador?.selecao();
+    if (sel) { cur._sel = sel; clearTimeout(cur._st); mostrarSelbar(true); }
+    else { clearTimeout(cur._st); cur._st = setTimeout(() => mostrarSelbar(false), 400); }
+  };
+  document.addEventListener('selectionchange', onSel);
+  cur.destroy = () => document.removeEventListener('selectionchange', onSel);
   await document.fonts.ready;
   layout(cur.meta.pct || 0);
 }
@@ -200,7 +361,7 @@ async function originalMode(content) {
   const vp1 = first.getViewport({ scale: 1 });
   content.innerHTML = `<div class="orig" id="orig"></div>`;
   const box = document.getElementById('orig');
-  box.onclick = () => document.getElementById('rd').classList.toggle('ui');
+  box.onclick = () => alternarUI();
   const ratio = vp1.height / vp1.width;
   for (let n = 1; n <= pdf.numPages; n++) {
     const c = document.createElement('canvas');
@@ -226,6 +387,8 @@ async function originalMode(content) {
   cur.seek = p => box.scrollTop = p * (box.scrollHeight - box.clientHeight);
   cur.next = () => box.scrollBy({ top: box.clientHeight * 0.9, behavior: 'smooth' });
   cur.prev = () => box.scrollBy({ top: -box.clientHeight * 0.9, behavior: 'smooth' });
+  cur.sumario = async () => (await sumarioPdf(pdf)).filter(x => x.pg);
+  cur.irSumario = it => { const c = box.querySelector(`canvas[data-n="${it.pg}"]`); if (c) box.scrollTop = c.offsetTop - 10; };
   cur.destroy = () => io.disconnect();
   requestAnimationFrame(() => { cur.seek(cur.meta.pct || 0); onScroll(); });
 }
@@ -254,9 +417,33 @@ async function epubMode(content) {
     const pct = ready ? book.locations.percentageFromCfi(cfi) : null;
     setFoot(pct != null ? `${Math.round(pct * 100)}%` : '', pct);
   });
+  // toque no centro abre/fecha o menu (as laterais viram a página)
+  rendition.on('click', () => { if (!cur.selEpub) alternarUI(); });
   cur.next = () => rendition.next();
   cur.prev = () => rendition.prev();
   cur.seek = p => ready && rendition.display(book.locations.cfiFromPercentage(p));
   cur.relayout = theme;
+  cur.sumario = async () => {
+    const nav = await book.loaded.navigation, out = [];
+    const walk = (items, nivel) => (items || []).forEach(t => { out.push({ titulo: (t.label || '').trim(), nivel, href: t.href }); if (nivel < 3) walk(t.subitems, nivel + 1); });
+    walk(nav.toc, 1); return out;
+  };
+  cur.irSumario = it => rendition.display(it.href);
+  // marca-texto no EPUB (posição guardada como CFI)
+  rendition.on('selected', (cfi, contents) => { cur.selEpub = { cfi, contents }; mostrarSelbar(true); });
+  const aplicar = m => rendition.annotations.highlight(m.ancora, { id: m.id }, () => abrirNota(m.id), 'mk', { fill: CORES[m.cor], 'fill-opacity': '0.4', 'mix-blend-mode': 'multiply' });
+  cur.marcador = {
+    aplicar,
+    remover: m => rendition.annotations.remove(m.ancora, 'highlight'),
+    ir: m => rendition.display(m.ancora),
+    limpar: () => { try { cur.selEpub?.contents.window.getSelection().removeAllRanges(); } catch {} cur.selEpub = null; },
+    selecao: async () => {
+      if (!cur.selEpub) return null;
+      const r = await book.getRange(cur.selEpub.cfi).catch(() => null);
+      const texto = (r?.toString() || '').replace(/\s+/g, ' ').trim();
+      return texto ? { ancora: cur.selEpub.cfi, ordem: ready ? book.locations.percentageFromCfi(cur.selEpub.cfi) : Date.now(), texto: texto.slice(0, 400) } : null;
+    },
+  };
+  lerMarcas().forEach(m => { try { aplicar(m); } catch {} });
   cur.destroy = () => book.destroy();
 }

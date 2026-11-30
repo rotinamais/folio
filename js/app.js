@@ -1,5 +1,5 @@
 import { db, ls } from './db.js';
-import { openReader } from './reader.js';
+import { openReader, apagarMarcasDoLivro } from './reader.js';
 import { showStudies } from './course.js';
 import { showHome } from './home.js';
 import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo } from './cloud.js';
@@ -89,15 +89,16 @@ export function ligarAjustes(aoMudar) {
   document.getElementById('size').oninput = e => { prefs.size = +e.target.value; applyPrefs(); aoMudar?.(); };
 }
 export const barraNav = (rotulo = 'Página') => `<div class="navbar" id="navbar">
-    <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Ir para a posição">
     <div class="pnav">
       <button id="bk" aria-label="Voltar">←</button>
       <button id="pv" aria-label="${rotulo} anterior">‹</button>
       <button id="foot" class="pc"></button>
       <button id="nx" aria-label="Próxima ${rotulo.toLowerCase()}">›</button>
+      <button id="ix" aria-label="Índice">☰</button>
       <button id="aa" aria-label="Ajustes de leitura">Aa</button>
     </div>
   </div>`;
+export const linhaPosicao = `<div class="row" id="posrow"><label>Posição</label><input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Ir para a posição"></div>`;
 
 // ---------- Biblioteca ----------
 const picker = document.getElementById('filepick');
@@ -155,7 +156,7 @@ export const getMeta = id => metas().find(x => x.id === id);
 async function removeBook(id) {
   const b = getMeta(id);
   if (!b || !confirm(`Remover "${b.title}" deste aparelho?`)) return;
-  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id);
+  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id);
   ls.set('books', metas().filter(x => x.id !== id));
   showLibrary();
 }
