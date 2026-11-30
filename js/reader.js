@@ -1,5 +1,5 @@
 import { db } from './db.js';
-import { app, esc, prefs, applyPrefs, FONTS, getMeta, updateMeta, go } from './app.js';
+import { app, esc, prefs, applyPrefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { iniciarTempo } from './cloud.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
@@ -22,6 +22,7 @@ export async function openReader(id) {
   document.body.classList.add('reading');
   iniciarTempo('leitura');
   cur = { id, meta, blob: rec.blob, mode: meta.type === 'epub' ? 'epub' : (meta.mode || 'leitura') };
+  pushBack(closeReader);
   renderShell();
   await startMode();
 }
@@ -31,31 +32,21 @@ function renderShell() {
   app.innerHTML = `<div class="reader" id="rd">
     <div id="content"></div>
     <div class="tapzones" id="taps"><div data-a="prev"></div><div class="mid" data-a="ui"></div><div data-a="next"></div></div>
-    <div class="pnav" id="pnav"><button id="pv" aria-label="Página anterior">‹</button><button id="foot" class="pc" aria-label="Ajustes e posição"></button><button id="nx" aria-label="Próxima página">›</button></div>
+    ${barraNav('Página')}
     <div class="chrome top">
       <button class="ic" id="close" aria-label="Voltar">←</button>
       <span class="t">${esc(cur.meta.title)}</span>
       ${isPdf ? `<button class="ic" id="mode" title="Alternar modo">${cur.mode === 'leitura' ? '📄' : '📝'}</button>` : ''}
     </div>
-    <div class="chrome bot">
-      <div class="row"><label>Tema</label><div class="seg" id="theme">
-        ${['claro', 'sepia', 'escuro'].map(t => `<button data-v="${t}" class="${prefs.theme === t ? 'on' : ''}">${{ claro: 'Claro', sepia: 'Sépia', escuro: 'Escuro' }[t]}</button>`).join('')}
-      </div></div>
-      <div class="row" id="fontrow"><label>Fonte</label><div class="seg" id="font">
-        ${Object.keys(FONTS).map(f => `<button data-v="${f}" class="${prefs.font === f ? 'on' : ''}" style="font-family:${FONTS[f]}">Aa</button>`).join('')}
-      </div></div>
-      <div class="row" id="sizerow"><label>Tamanho</label><span style="font-size:13px">A</span><input type="range" id="size" min="14" max="30" step="1" value="${prefs.size}"><span style="font-size:22px">A</span></div>
-      <div class="row" id="lhrow"><label>Linhas</label><div class="seg" id="lh">
-        ${[1.4, 1.6, 1.85].map(v => `<button data-v="${v}" class="${prefs.lh == v ? 'on' : ''}">${{ 1.4: 'Justo', 1.6: 'Normal', 1.85: 'Amplo' }[v]}</button>`).join('')}
-      </div></div>
-      <div class="row"><label>Posição</label><input type="range" id="pos" min="0" max="1000" value="0"></div>
-    </div>
+    ${painelAjustes()}
   </div>`;
   const rd = document.getElementById('rd');
-  document.getElementById('close').onclick = closeReader;
+  document.getElementById('close').onclick = voltar;
+  document.getElementById('bk').onclick = voltar;
   document.getElementById('pv').onclick = () => { rd.classList.remove('ui'); cur.prev?.(); };
   document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); cur.next?.(); };
-  document.getElementById('foot').onclick = () => rd.classList.toggle('ui');
+  document.getElementById('foot').onclick = document.getElementById('aa').onclick = () => rd.classList.toggle('ui');
+  document.getElementById('scrub').onchange = e => cur.seek?.(e.target.value / 1000);
   const mb = document.getElementById('mode');
   if (mb) mb.onclick = async () => {
     cur.mode = cur.mode === 'leitura' ? 'original' : 'leitura';
@@ -75,18 +66,11 @@ function renderShell() {
     if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) > 50 && cur.mode !== 'original') dx < 0 ? cur.next?.() : cur.prev?.();
   }, { passive: true });
-  const seg = (sel, key, cast = v => v) => document.querySelectorAll(`#${sel} button`).forEach(b => b.onclick = () => {
-    prefs[key] = cast(b.dataset.v);
-    document.querySelectorAll(`#${sel} button`).forEach(x => x.classList.toggle('on', x === b));
-    changed();
-  });
-  seg('theme', 'theme'); seg('font', 'font'); seg('lh', 'lh', Number);
-  document.getElementById('size').oninput = e => { prefs.size = +e.target.value; changed(); };
-  document.getElementById('pos').onchange = e => cur.seek?.(e.target.value / 1000);
+  ligarAjustes(changed);
 }
 
 let deb;
-function changed() { applyPrefs(); clearTimeout(deb); deb = setTimeout(() => cur.relayout?.(), 120); }
+function changed() { clearTimeout(deb); deb = setTimeout(() => cur.relayout?.(), 120); }
 
 window.addEventListener('keydown', e => {
   if (!cur) return;
@@ -100,7 +84,7 @@ function closeReader() { cur?.destroy?.(); cur = null; go('biblioteca'); }
 function setFoot(text, pct) {
   const f = document.getElementById('foot'); if (f) f.textContent = text || '•••';
   if (pct != null) { const a = document.getElementById('pv'), b = document.getElementById('nx'); if (a) a.disabled = pct <= 0.0001; if (b) b.disabled = pct >= 0.9999; }
-  const p = document.getElementById('pos'); if (p && pct != null) p.value = Math.round(pct * 1000);
+  const p = document.getElementById('scrub'); if (p && pct != null) p.value = Math.round(pct * 1000);
   if (pct != null) updateMeta(cur.id, { pct });
 }
 
@@ -109,7 +93,7 @@ async function startMode() {
   Object.assign(cur, { next: null, prev: null, seek: null, relayout: null, destroy: null });
   const original = cur.mode === 'original';
   document.getElementById('taps').style.display = original ? 'none' : 'flex';
-  ['fontrow', 'sizerow', 'lhrow'].forEach(r => document.getElementById(r).style.display = original ? 'none' : 'flex');
+  ['fontrow', 'sizerow', 'lhrow', 'mgrow'].forEach(r => document.getElementById(r).style.display = original ? 'none' : 'flex');
   const content = document.getElementById('content');
   content.innerHTML = '<div class="loading" id="ld">Abrindo…</div>';
   try {
@@ -157,8 +141,8 @@ async function extractText(pdf, onProg) {
     const lens = L.map(l => l.t.length).sort((a, b) => a - b), maxLen = lens[Math.floor(lens.length * 0.9)] || 60;
     L.forEach((l, i) => {
       const prev = L[i - 1];
-      const heading = l.h > medH * 1.25 && l.t.length < 120;
-      if (heading) { flush(); out.push(`<h3>${esc(l.t)}</h3>`); return; }
+      const nivel = l.t.length < 120 ? (l.h > medH * 1.6 ? 2 : l.h > medH * 1.2 ? 3 : 0) : 0;
+      if (nivel) { flush(); out.push(`<h${nivel}>${esc(l.t)}</h${nivel}>`); return; }
       const bigGap = prev && (prev.y - l.y) > gap * 1.45;
       const prevShort = prev && prev.t.length < maxLen * 0.75 && /[.!?:;"”)]$/.test(prev.t);
       const startPage = i === 0 && para && /[.!?:"”]$/.test(para);
@@ -175,10 +159,10 @@ async function extractText(pdf, onProg) {
 async function reflowMode(content) {
   const pdf = await getPdf();
   let cache = await db.get('texts', cur.id);
-  if (!cache) {
+  if (!cache || cache.v !== 2) {
     const ld = document.getElementById('ld');
     const r = await extractText(pdf, (n, t) => ld.textContent = `Preparando leitura… página ${n} de ${t}`);
-    cache = { id: cur.id, ...r };
+    cache = { id: cur.id, v: 2, ...r };
     await db.put('texts', cache);
   }
   if (cache.scanned) {

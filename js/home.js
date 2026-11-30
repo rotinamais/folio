@@ -1,4 +1,4 @@
-import { app, esc, go, getMetas } from './app.js';
+import { app, esc, go, getMetas, pushBack } from './app.js';
 import { openReader } from './reader.js';
 import { showCurso, pctCurso } from './course.js';
 import { user, login, logout, fraseDoDia, nomeUsuario, dadosPainel, lerMetas, salvarMetas, hojeISO } from './cloud.js';
@@ -123,7 +123,7 @@ export async function showHome() {
     if (confirm('Sair da conta neste aparelho? (vale também para o Rotina+)')) { await logout(); showHome(); }
   };
   const ct = document.getElementById('cont'); if (ct) ct.onclick = () => openReader(ultimo.id);
-  document.querySelectorAll('.curso').forEach(b => b.onclick = () => { go('estudos', true); showCurso(b.dataset.id); });
+  document.querySelectorAll('.curso').forEach(b => b.onclick = () => { go('estudos', true); pushBack(() => go('inicio')); showCurso(b.dataset.id); });
   document.getElementById('edm').onclick = () => {
     const box = document.getElementById('metas');
     box.innerHTML = `<div class="ch"><b>🎯 Metas</b></div>

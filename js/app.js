@@ -13,23 +13,50 @@ export const FONTS = {
   Merriweather: "'Merriweather',Georgia,serif",
   Lora: "'Lora',Georgia,serif",
   Atkinson: "'Atkinson Hyperlegible',system-ui,sans-serif",
+  Nunito: "'Nunito',system-ui,sans-serif",
+  Comic: "'Comic Sans MS','Comic Neue',cursive",
 };
-export const prefs = Object.assign({ theme: 'claro', font: 'Literata', size: 19, lh: 1.6 }, ls.get('prefs', {}));
+export const FONT_NOMES = { Literata: 'Literata', Merriweather: 'Merriweather', Lora: 'Lora', Atkinson: 'Atkinson', Nunito: 'Nunito', Comic: 'Comic' };
+const MARGENS = { estreita: 12, media: 22, larga: 40 };
+export const prefs = Object.assign({ theme: 'claro', font: 'Literata', size: 19, lh: 1.6, margem: 'media' }, ls.get('prefs', {}));
+if (!FONTS[prefs.font]) prefs.font = 'Literata';
 export function applyPrefs() {
   document.body.dataset.theme = prefs.theme;
   const r = document.documentElement.style;
   r.setProperty('--font', FONTS[prefs.font]);
   r.setProperty('--fs', prefs.size + 'px');
   r.setProperty('--lh', prefs.lh);
+  r.setProperty('--mg', (MARGENS[prefs.margem] || 22) + 'px');
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--card').trim() || '#fff';
   ls.set('prefs', prefs);
 }
 applyPrefs();
 
 // ---------- Navegação ----------
+// Botão "voltar" do celular: volta uma tela dentro do app em vez de fechá-lo.
+const pilha = []; let pulando = false, guarda = false, aba = 'inicio';
+export function pushBack(fn, substituir) {
+  if (substituir && pilha.length) { pilha[pilha.length - 1] = fn; return; }
+  pilha.push(fn); history.pushState({ folio: pilha.length }, '');
+}
+export const voltar = () => history.back();
+addEventListener('popstate', () => {
+  if (pulando) { pulando = false; return; }
+  const fn = pilha.pop();
+  if (fn) return fn();
+  guarda = false;
+  if (aba !== 'inicio') go('inicio');
+});
+function limparPilha() {
+  if (!pilha.length) return;
+  const n = pilha.length; pilha.length = 0; pulando = true; history.go(-n);
+}
+
 const tabs = document.querySelectorAll('#tabbar button');
-tabs.forEach(b => b.onclick = () => go(b.dataset.tab));
+tabs.forEach(b => b.onclick = () => { limparPilha(); go(b.dataset.tab); });
 export function go(tab, soMarcar) {
+  aba = tab;
+  if (tab !== 'inicio' && !guarda) { guarda = true; history.pushState({ folio: 0 }, ''); }
   tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.body.classList.remove('reading');
   pararTempo();
@@ -37,6 +64,40 @@ export function go(tab, soMarcar) {
   if (soMarcar) return;
   if (tab === 'estudos') showStudies(); else if (tab === 'biblioteca') showLibrary(); else showHome();
 }
+
+// ---------- Peças comuns ao leitor e às aulas ----------
+export function painelAjustes(extra = '') {
+  const seg = (id, itens, atual) => `<div class="seg" id="${id}">${itens.map(([v, t, st]) => `<button data-v="${v}" class="${String(atual) === String(v) ? 'on' : ''}"${st ? ` style="${st}"` : ''}>${t}</button>`).join('')}</div>`;
+  return `<div class="chrome bot">
+    <div class="row ajh"><b>Ajustes de leitura</b><button class="link" id="ok">Concluído</button></div>
+    <div class="row"><label>Tema</label>${seg('theme', [['claro', 'Claro'], ['sepia', 'Sépia'], ['escuro', 'Escuro']], prefs.theme)}</div>
+    <div class="row fontes" id="fontrow"><label>Fonte</label>${seg('font', Object.keys(FONTS).map(f => [f, FONT_NOMES[f], `font-family:${FONTS[f]}`]), prefs.font)}</div>
+    <div class="row" id="sizerow"><label>Tamanho</label><span style="font-size:13px">A</span><input type="range" id="size" min="14" max="30" step="1" value="${prefs.size}"><span style="font-size:22px">A</span></div>
+    <div class="row" id="lhrow"><label>Linhas</label>${seg('lh', [[1.4, 'Justo'], [1.6, 'Normal'], [1.85, 'Amplo']], prefs.lh)}</div>
+    <div class="row" id="mgrow"><label>Margens</label>${seg('mg', [['estreita', 'Estreita'], ['media', 'Média'], ['larga', 'Larga']], prefs.margem)}</div>
+    ${extra}
+  </div>`;
+}
+export function ligarAjustes(aoMudar) {
+  const seg = (id, key, cast = v => v) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    prefs[key] = cast(b.dataset.v);
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+    applyPrefs(); aoMudar?.();
+  });
+  seg('theme', 'theme'); seg('font', 'font'); seg('lh', 'lh', Number); seg('mg', 'margem');
+  document.getElementById('ok').onclick = () => document.getElementById('rd')?.classList.remove('ui');
+  document.getElementById('size').oninput = e => { prefs.size = +e.target.value; applyPrefs(); aoMudar?.(); };
+}
+export const barraNav = (rotulo = 'Página') => `<div class="navbar" id="navbar">
+    <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Ir para a posição">
+    <div class="pnav">
+      <button id="bk" aria-label="Voltar">←</button>
+      <button id="pv" aria-label="${rotulo} anterior">‹</button>
+      <button id="foot" class="pc"></button>
+      <button id="nx" aria-label="Próxima ${rotulo.toLowerCase()}">›</button>
+      <button id="aa" aria-label="Ajustes de leitura">Aa</button>
+    </div>
+  </div>`;
 
 // ---------- Biblioteca ----------
 const picker = document.getElementById('filepick');

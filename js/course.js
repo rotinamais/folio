@@ -1,5 +1,5 @@
 import { ls } from './db.js';
-import { app, esc, prefs, applyPrefs, FONTS, go } from './app.js';
+import { app, esc, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { md, parseAula } from './md.js';
 import { iniciarTempo, pararTempo, salvarAula, salvarQuiz, progressoCursos } from './cloud.js';
 
@@ -36,7 +36,7 @@ export async function showStudies() {
       <span class="score">${Math.round(pct * 100)}%</span>
     </button>`;
   }).join('') || '<p class="empty">Nenhum curso encontrado.</p>';
-  document.querySelectorAll('.mod').forEach(b => b.onclick = () => showCurso(b.dataset.id));
+  document.querySelectorAll('.mod').forEach(b => b.onclick = () => { pushBack(showStudies); showCurso(b.dataset.id); });
 }
 
 // ---------- Página do curso ----------
@@ -69,14 +69,15 @@ export async function showCurso(id) {
     <p style="text-align:center"><button class="btn" id="prova">Fazer a prova final</button></p>
     ${c.fonte ? `<p class="sub" style="font-size:13px">Base: ${esc(c.fonte)}</p>` : ''}
   </section>`;
-  document.getElementById('bk').onclick = () => go('estudos');
-  document.getElementById('prova').onclick = () => startQuiz({ titulo: 'Prova final', perguntas: c.prova, curso: id, aula: 'final', voltar: () => showCurso(id) });
+  document.getElementById('bk').onclick = voltar;
+  document.getElementById('prova').onclick = () => { pushBack(() => showCurso(id)); startQuiz({ titulo: 'Prova final', perguntas: c.prova, curso: id, aula: 'final' }); };
   document.querySelectorAll('.aula[data-i]').forEach(b => b.onclick = () => abrirAula(c, +b.dataset.i));
 }
 
 // ---------- Aula em telas cheias ----------
-async function abrirAula(c, idx) {
+async function abrirAula(c, idx, substituir) {
   const a = c.aulas[idx];
+  pushBack(() => { pararTempo(); showCurso(c.id); }, substituir);
   const aula = parseAula(await (await fetch(`${BASE}${c.id}/${a.arquivo}`, { cache: 'no-cache' })).text());
   const total = aula.paginas.length + 1; // + tela final
   const chave = `aulaPos:${c.id}:${a.id}`;
@@ -85,23 +86,16 @@ async function abrirAula(c, idx) {
   iniciarTempo('estudo');
   app.innerHTML = `<div class="reader" id="rd">
     <div class="slide" id="slide"></div>
-    <div class="pnav" id="pnav"><button id="pv" aria-label="Tela anterior">‹</button><button id="foot" class="pc" aria-label="Índice das telas"></button><button id="nx" aria-label="Próxima tela">›</button></div>
+    ${barraNav('Tela')}
     <div class="indice" id="indice" hidden><div class="ih"><b>Telas da aula</b><button class="ic" id="fx">✕</button></div><ol>${aula.paginas.map((p, i) => `<li><button data-p="${i}">${i === 0 ? 'Abertura e objetivos' : esc((p.match(/^##+\s+(.+)$/m) || [, 'Tela ' + (i + 1)])[1])}</button></li>`).join('')}<li><button data-p="${total - 1}">Fim da aula e questionário</button></li></ol></div>
     <div class="chrome top"><button class="ic" id="close">←</button><span class="t">${esc(aula.titulo)}</span></div>
-    <div class="chrome bot">
-      <div class="row"><label>Tema</label><div class="seg" id="theme">${['claro', 'sepia', 'escuro'].map(t => `<button data-v="${t}" class="${prefs.theme === t ? 'on' : ''}">${{ claro: 'Claro', sepia: 'Sépia', escuro: 'Escuro' }[t]}</button>`).join('')}</div></div>
-      <div class="row"><label>Fonte</label><div class="seg" id="font">${Object.keys(FONTS).map(f => `<button data-v="${f}" class="${prefs.font === f ? 'on' : ''}" style="font-family:${FONTS[f]}">Aa</button>`).join('')}</div></div>
-      <div class="row"><label>Tamanho</label><span style="font-size:13px">A</span><input type="range" id="size" min="14" max="28" value="${prefs.size}"><span style="font-size:22px">A</span></div>
-    </div>
+    ${painelAjustes()}
   </div>`;
   const rd = document.getElementById('rd'), slide = document.getElementById('slide');
-  const sair = () => { pararTempo(); showCurso(c.id); };
-  document.getElementById('close').onclick = sair;
-  const seg = (sel, key) => document.querySelectorAll(`#${sel} button`).forEach(b => b.onclick = () => {
-    prefs[key] = b.dataset.v; document.querySelectorAll(`#${sel} button`).forEach(x => x.classList.toggle('on', x === b)); applyPrefs();
-  });
-  seg('theme', 'theme'); seg('font', 'font');
-  document.getElementById('size').oninput = e => { prefs.size = +e.target.value; applyPrefs(); };
+  document.getElementById('close').onclick = voltar;
+  document.getElementById('bk').onclick = voltar;
+  document.getElementById('aa').onclick = () => rd.classList.toggle('ui');
+  ligarAjustes();
 
   const show = (dir = 0) => {
     ls.set(chave, pg);
@@ -118,12 +112,13 @@ async function abrirAula(c, idx) {
     document.getElementById('foot').textContent = `${pg + 1} / ${total}`;
     document.getElementById('pv').disabled = pg === 0;
     document.getElementById('nx').disabled = fim;
+    document.getElementById('scrub').value = Math.round(pg / (total - 1) * 1000);
     document.querySelectorAll('#indice button[data-p]').forEach(b => b.classList.toggle('on', +b.dataset.p === pg));
     if (fim) {
       const qz = document.getElementById('qz');
-      if (qz) qz.onclick = () => { pararTempo(); startQuiz({ titulo: a.titulo, perguntas: aula.quiz, curso: c.id, aula: a.id, voltar: () => showCurso(c.id) }); };
-      const px = document.getElementById('prox'); if (px) px.onclick = () => { pararTempo(); abrirAula(c, idx + 1); };
-      document.getElementById('vt').onclick = sair;
+      if (qz) qz.onclick = () => { pararTempo(); pushBack(() => showCurso(c.id), true); startQuiz({ titulo: a.titulo, perguntas: aula.quiz, curso: c.id, aula: a.id }); };
+      const px = document.getElementById('prox'); if (px) px.onclick = () => { pararTempo(); abrirAula(c, idx + 1, true); };
+      document.getElementById('vt').onclick = voltar;
     }
     drawDiagrams(slide).catch(e => console.warn('diagrama', e));
   };
@@ -134,6 +129,7 @@ async function abrirAula(c, idx) {
   document.getElementById('nx').onclick = () => { rd.classList.remove('ui'); next(); };
   document.getElementById('foot').onclick = () => { rd.classList.remove('ui'); indice.hidden = false; };
   document.getElementById('fx').onclick = () => indice.hidden = true;
+  document.getElementById('scrub').onchange = e => { const n = Math.round(e.target.value / 1000 * (total - 1)); if (n !== pg) { const d = n > pg ? 1 : -1; pg = n; show(d); } };
   indice.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => { const n = +b.dataset.p, d = n > pg ? 1 : -1; pg = n; indice.hidden = true; show(d); });
   slide.onclick = e => {
     if (e.target.closest('button, a, table, .diagram')) return;
@@ -153,7 +149,7 @@ async function abrirAula(c, idx) {
 // ---------- Questionário ----------
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function startQuiz({ titulo, perguntas, curso, aula, voltar }) {
+export function startQuiz({ titulo, perguntas, curso, aula }) {
   document.body.classList.remove('reading');
   iniciarTempo('estudo');
   const qs = shuffle(perguntas).map(q => ({ ...q, ops: shuffle(q.op.map((t, i) => ({ t, ok: i === q.c }))) }));
@@ -190,7 +186,7 @@ export function startQuiz({ titulo, perguntas, curso, aula, voltar }) {
       <div class="big">${hits}/${qs.length}</div><p>${msg}</p>
       ${wrong.length ? `<div style="text-align:left"><h3>Para revisar</h3>${wrong.map(q => `<div class="exp"><b>${esc(q.p)}</b><br>${esc(q.exp)}</div>`).join('')}</div>` : ''}
       <p><button class="btn" id="again">Refazer</button> <button class="btn ghost" id="bk">Voltar ao curso</button></p></section>`;
-    document.getElementById('again').onclick = () => startQuiz({ titulo, perguntas, curso, aula, voltar });
+    document.getElementById('again').onclick = () => startQuiz({ titulo, perguntas, curso, aula });
     document.getElementById('bk').onclick = voltar;
   };
   draw();
