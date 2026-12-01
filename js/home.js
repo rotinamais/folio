@@ -1,4 +1,4 @@
-import { app, esc, go, getMetas, pushBack } from './app.js';
+import { app, esc, go, getMetas, pushBack, prefs, applyPrefs } from './app.js';
 import { masc } from './mascote.js';
 import { openReader } from './reader.js';
 import { showCurso, pctCurso } from './course.js';
@@ -69,7 +69,7 @@ export async function showHome() {
       <div class="topo">
         <div><p class="sub" style="margin:0">${dataLonga()}</p>
         <h1 style="margin:2px 0 0;font-size:24px">${saud()}${nome ? ', ' + esc(nome) : ''}</h1></div>
-        <button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button>
+        <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button></div>
       </div>
     </div>
     <div class="balao">${masc(poseInicio(minHoje, metas.min_dia || 20, seq))}<div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
@@ -128,6 +128,7 @@ export async function showHome() {
     ${!user ? `<p class="sub" style="text-align:center;font-size:13px">Sem login, o progresso fica só neste aparelho. Entre com a mesma conta do Rotina+ para sincronizar.</p>` : ''}
   </section>`;
 
+  document.getElementById('tema').onclick = () => { prefs.theme = prefs.theme === 'escuro' ? 'claro' : 'escuro'; applyPrefs(); showHome(); };
   document.getElementById('conta').onclick = async () => {
     if (!user) return login();
     if (confirm('Sair da conta neste aparelho? (vale também para o Rotina+)')) { await logout(); showHome(); }

@@ -87,6 +87,7 @@ export function pararTempo() { if (tick) clearInterval(tick); tick = null; desca
 addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && descarregar());
 
 // ---------- Livros ----------
+export const chaveTitulo = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|pdfdrive|\.(pdf|epub)$/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const filaLivro = {};
 export function syncLivro(meta) {
   if (!user || !meta) return;
@@ -160,12 +161,25 @@ export async function dadosPainel(livrosLocais) {
       // junta livros deste aparelho que ainda não subiram
       const ids = new Set(l.map(x => x.livro_id));
       livrosLocais.filter(b => !ids.has(b.id)).forEach(b => l.push({ livro_id: b.id, titulo: b.title, pct: b.pct || 0, tipo: b.type, concluido_em: b.concluido }));
-      return { dias: diasMap, livros: l, cursos, quiz: z, nuvem: true };
+      // o mesmo livro pode ter mais de um registro (ex.: adicionado de novo ou vindo do endereço antigo)
+      const locais = new Set(livrosLocais.map(b => b.id)), porTitulo = new Map(), sobras = [];
+      for (const b of l) {
+        const k = chaveTitulo(b.titulo), a = porTitulo.get(k);
+        if (!a) { porTitulo.set(k, b); continue; }
+        const fica = locais.has(b.livro_id) && !locais.has(a.livro_id) ? b : locais.has(a.livro_id) && !locais.has(b.livro_id) ? a : (b.pct || 0) > (a.pct || 0) ? b : a;
+        const sai = fica === a ? b : a;
+        fica.pct = Math.max(fica.pct || 0, sai.pct || 0);
+        fica.concluido_em = fica.concluido_em || sai.concluido_em;
+        porTitulo.set(k, fica);
+        if (!locais.has(sai.livro_id)) sobras.push(sai.livro_id);
+      }
+      if (sobras.length) q(sb.from('folio_livros').delete().in('livro_id', sobras)); // apaga as cópias que não existem em nenhum aparelho daqui
+      return { dias: diasMap, livros: [...porTitulo.values()], cursos, quiz: z, nuvem: true };
     }
   }
   return {
     dias: dias(),
-    livros: livrosLocais.map(b => ({ livro_id: b.id, titulo: b.title, pct: b.pct || 0, tipo: b.type, concluido_em: b.concluido, atualizado_em: new Date(b.opened || b.added).toISOString() })),
+    livros: [...new Map(livrosLocais.map(b => [chaveTitulo(b.title), b])).values()].map(b => ({ livro_id: b.id, titulo: b.title, pct: b.pct || 0, tipo: b.type, concluido_em: b.concluido, atualizado_em: new Date(b.opened || b.added).toISOString() })),
     cursos: progressoCursos(), quiz: ls.get('quizHist', []), nuvem: false,
   };
 }

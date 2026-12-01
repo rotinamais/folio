@@ -303,3 +303,4 @@ body[data-theme=escuro] mark.mk{background:color-mix(in oklab,var(--c) 38%,trans
 .mklist b{display:block;font-size:13px;color:var(--accent);margin-bottom:2px}
 .navbar .pnav button{min-width:40px}
 .navbar .pnav .pc{white-space:nowrap;min-width:78px;font-size:12px}
+.chips{display:flex;gap:6px;align-items:center}.chip.tema{padding:8px 10px;font-size:15px}

@@ -2,8 +2,8 @@ import { db, ls } from './db.js';
 import { openReader, apagarMarcasDoLivro, apagarMarcadoresDoLivro } from './reader.js';
 import { showStudies } from './course.js';
 import { showHome } from './home.js';
-import { masc } from './mascote.js';
-import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo } from './cloud.js';
+import { masc, aviso } from './mascote.js';
+import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo, chaveTitulo } from './cloud.js';
 
 export const app = document.getElementById('app');
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,7 +131,10 @@ export function showLibrary() {
 }
 
 picker.onchange = async () => {
+  const repetidos = [];
   for (const f of picker.files) {
+    const titulo = f.name.replace(/\.(pdf|epub)$/i, '').replace(/[_-]+/g, ' ');
+    if (metas().some(b => chaveTitulo(b.title) === chaveTitulo(titulo))) { repetidos.push(titulo); continue; }
     const type = /\.epub$/i.test(f.name) || f.type.includes('epub') ? 'epub' : 'pdf';
     const id = 'b' + Date.now() + Math.random().toString(36).slice(2, 6);
     await db.put('books', { id, blob: f });
@@ -141,6 +144,7 @@ picker.onchange = async () => {
   }
   picker.value = '';
   showLibrary();
+  if (repetidos.length) aviso('folix-curioso', 'Esse já está na estante', `${repetidos.join(', ')} já estava na biblioteca, então não adicionei de novo.`);
 };
 
 export function updateMeta(id, patch) {
