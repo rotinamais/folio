@@ -54,7 +54,7 @@ function limparPilha() {
 }
 
 const tabs = document.querySelectorAll('#tabbar button');
-tabs.forEach(b => b.onclick = () => { limparPilha(); go(b.dataset.tab); });
+tabs.forEach(b => b.onclick = () => { b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo'); limparPilha(); go(b.dataset.tab); });
 export function go(tab, soMarcar) {
   aba = tab;
   if (tab !== 'inicio' && !guarda) { guarda = true; history.pushState({ folio: 0 }, ''); }

@@ -311,3 +311,19 @@ body[data-theme=escuro] mark.mk{background:color-mix(in oklab,var(--c) 38%,trans
 .mascote-vivo.pula{animation:pula .6s cubic-bezier(.3,1.6,.5,1) 1,respira 3.2s ease-in-out .6s infinite}
 @keyframes pula{0%{transform:translateY(0) scale(1.05,.92)}40%{transform:translateY(-18px) scale(.96,1.05) rotate(-4deg)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.mascote-vivo,.mascote-vivo.pula{animation:none}}
+
+/* ===== Barra de abas personalizada ===== */
+#tabbar button{position:relative;gap:3px;font-weight:700;letter-spacing:.01em}
+#tabbar .ti{width:28px;height:28px;display:grid;place-items:center}
+#tabbar svg{width:26px;height:26px;overflow:visible}
+#tabbar svg .f{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;transition:fill .25s}
+#tabbar svg .l{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#tabbar svg .c{fill:currentColor;opacity:.0;transform-origin:center;transition:opacity .25s,transform .3s}
+#tabbar button.on{background:linear-gradient(160deg,color-mix(in oklab,var(--accent) 20%,transparent),color-mix(in oklab,var(--accent) 8%,transparent))}
+#tabbar button.on svg .f{fill:color-mix(in oklab,var(--accent) 22%,transparent)}
+#tabbar button.on svg .c{opacity:1}
+
+#tabbar button.pulo .ti{animation:tabpulo .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes tabpulo{0%{transform:scale(.8)}50%{transform:translateY(-5px) scale(1.15)}100%{transform:none}}
+#tabbar button:not(.on){color:var(--muted)}
+@media (prefers-reduced-motion:reduce){#tabbar button.pulo .ti{animation:none}}
