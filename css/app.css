@@ -304,3 +304,10 @@ body[data-theme=escuro] mark.mk{background:color-mix(in oklab,var(--c) 38%,trans
 .navbar .pnav button{min-width:40px}
 .navbar .pnav .pc{white-space:nowrap;min-width:78px;font-size:12px}
 .chips{display:flex;gap:6px;align-items:center}.chip.tema{padding:8px 10px;font-size:15px}
+/* Fólix "vivo" no Início: respira, balança e pula ao toque */
+.mascote-vivo{flex:none;width:104px;padding:0;background:none;border:0;transform-origin:50% 100%;animation:respira 3.2s ease-in-out infinite}
+.mascote-vivo .masc{width:100%;filter:drop-shadow(0 8px 12px rgba(43,37,38,.16))}
+@keyframes respira{0%,100%{transform:translateY(0) rotate(0) scale(1,1)}30%{transform:translateY(-4px) rotate(-2deg) scale(1.01,.99)}60%{transform:translateY(-2px) rotate(2deg) scale(.99,1.01)}}
+.mascote-vivo.pula{animation:pula .6s cubic-bezier(.3,1.6,.5,1) 1,respira 3.2s ease-in-out .6s infinite}
+@keyframes pula{0%{transform:translateY(0) scale(1.05,.92)}40%{transform:translateY(-18px) scale(.96,1.05) rotate(-4deg)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.mascote-vivo,.mascote-vivo.pula{animation:none}}

@@ -23,14 +23,10 @@ function melhorSequencia(dias) {
   for (const k of ks) { run = prev && (new Date(k) - new Date(prev)) === 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
   return best;
 }
-function poseInicio(minHoje, meta, seq) {
-  const h = new Date().getHours();
-  if (minHoje >= meta) return 'folix-trofeu';
-  if (seq >= 3) return 'folix-chama';
-  if (minHoje > 0) return 'folix-correndo';
-  if (h >= 21 || h < 5) return 'folix-bocejando';
-  if (h < 11) return 'folix-cafe';
-  return 'folix-acenando';
+function poseInicio(minHoje, meta) {
+  // poses em alta resolução (fichas do personagem)
+  if (minHoje > 0 && minHoje < meta) return 'folix-hero-lendo';
+  return new Date().getHours() >= 21 ? 'folix-hero-em-pe' : 'folix-hero-acenando';
 }
 function manchete(minHoje, meta, seq) {
   if (minHoje >= meta) return ['Meta batida hoje', `Você cumpriu os ${meta} min do dia. Mais uma página ou uma tela de estudo sempre conta.`];
@@ -72,7 +68,7 @@ export async function showHome() {
         <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button></div>
       </div>
     </div>
-    <div class="balao">${masc(poseInicio(minHoje, metas.min_dia || 20, seq))}<div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
+    <div class="balao"><button class="mascote-vivo" id="mvivo" aria-label="Fólix">${masc(poseInicio(minHoje, metas.min_dia || 20))}</button><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
 
     <div class="stats">
       <div><b>${Math.round(minHoje)}</b><small>min hoje</small></div>
@@ -128,6 +124,7 @@ export async function showHome() {
     ${!user ? `<p class="sub" style="text-align:center;font-size:13px">Sem login, o progresso fica só neste aparelho. Entre com a mesma conta do Rotina+ para sincronizar.</p>` : ''}
   </section>`;
 
+  const mv = document.getElementById('mvivo'); mv.onclick = () => { mv.classList.remove('pula'); void mv.offsetWidth; mv.classList.add('pula'); };
   document.getElementById('tema').onclick = () => { prefs.theme = prefs.theme === 'escuro' ? 'claro' : 'escuro'; applyPrefs(); showHome(); };
   document.getElementById('conta').onclick = async () => {
     if (!user) return login();
