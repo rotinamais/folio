@@ -30,7 +30,7 @@ export async function openReader(id) {
   pushBack(closeReader);
   renderShell();
   await startMode();
-  if (!meta.boasVindas) { updateMeta(id, { boasVindas: 1 }); setTimeout(() => aviso('folix-acenando', 'Boa leitura!', 'Toque nas laterais para virar a página e no centro para o menu. Eu apareço nos marcos do livro.'), 900); }
+  if (!meta.boasVindas) { updateMeta(id, { boasVindas: 1 }); setTimeout(() => cur?.id === id && aviso('folix-acenando', 'Boa leitura!', 'Toque nas laterais para virar a página e no centro para o menu. Eu apareço nos marcos do livro.'), 900); }
   cur.pausa = setTimeout(() => cur && aviso(sorteio(['folix-cafe', 'folix-meditando', 'folix-bocejando']), 'Que tal uma pausa?', 'Você está lendo há 30 minutos. Descanse os olhos um pouquinho.', 6000), 30 * 60000);
 }
 
@@ -173,6 +173,7 @@ async function voltarParaTrava() {
 async function irPosicao(p) { if (!(await cur.irAncora?.(p.ancora))) cur.seek?.(p.pct || 0); }
 
 function atualizarFita() {
+  if (!document.getElementById('fita')) return;
   if (!cur?.naPagina) { document.getElementById('fita').hidden = true; return; }
   const tem = lerBm().some(b => cur.naPagina(b.ancora));
   document.getElementById('fita').hidden = !tem;

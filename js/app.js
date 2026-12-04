@@ -3,6 +3,7 @@ import { openReader, apagarMarcasDoLivro, apagarMarcadoresDoLivro } from './read
 import { showStudies } from './course.js';
 import { showHome } from './home.js';
 import { masc, aviso } from './mascote.js';
+import { preencherCapas, capaProvisoria, tituloLimpo, apagarCapa } from './capas.js';
 import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo, chaveTitulo } from './cloud.js';
 
 export const app = document.getElementById('app');
@@ -107,27 +108,51 @@ const picker = document.getElementById('filepick');
 const metas = () => ls.get('books', []);
 export const getMetas = metas;
 
+function estadoLivro(p) {
+  if (p >= 0.98) return 'Lido! ✓';
+  if (p >= 0.75) return 'Quase lá!';
+  if (p >= 0.25) return 'Em andamento';
+  if (p > 0.005) return 'Começando…';
+  return 'Novo na estante';
+}
+function haQuanto(t) {
+  if (!t) return '';
+  const d = Math.floor((Date.now() - t) / 864e5);
+  return d <= 0 ? 'lido hoje' : d === 1 ? 'lido ontem' : `lido há ${d} dias`;
+}
 export function showLibrary() {
   const list = metas().sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
-  app.innerHTML = `<section class="page">
-    <h1>Biblioteca</h1>
-    <p class="sub">PDF ou EPUB. Os arquivos ficam só neste aparelho.</p>
-    <button class="btn" id="add">+ Adicionar arquivo</button>
-    ${list.length ? `<div class="books">${list.map(b => `
-      <button class="book" data-id="${b.id}">
-        <span class="del" data-del="${b.id}" title="Remover">×</span>
-        <span class="cover">${esc(b.title)}</span>
-        <span class="meta">${b.type.toUpperCase()} · ${Math.round((b.pct || 0) * 100)}%</span>
-        <span class="bar"><i style="width:${(b.pct || 0) * 100}%"></i></span>
-      </button>`).join('')}</div>`
-    : `<p class="empty">${masc('folix-placa', 'vazio')}Nenhum livro ainda.<br>Toque em <b>Adicionar arquivo</b> para começar.<br><br>Dica: PDF escaneado? Abra antes no Google Drive como Google Docs (faz o OCR) ou converta no Calibre para EPUB.</p>`}
+  const modo = ls.get('bibModo', 'grade');
+  const item = (b, i) => {
+    const p = b.pct || 0, t = tituloLimpo(b.title);
+    return `<div class="livro ${p >= 0.98 ? 'lido' : ''}" data-id="${b.id}" style="--i:${i}">
+      <div class="capa3d"><div class="capa" data-capa="${b.id}" style="background-image:${capaProvisoria(t)}"><span class="capa-tit">${esc(t)}</span></div>
+        <button class="del" data-del="${b.id}" aria-label="Remover ${esc(t)}">✕</button>${p >= 0.98 ? '<span class="selo">Lido!</span>' : ''}</div>
+      <div class="info">
+        <b class="tit">${esc(t)}</b>
+        <span class="estado">${estadoLivro(p)}${modo === 'lista' && b.opened ? ` · ${haQuanto(b.opened)}` : ''}</span>
+        <span class="lprog"><span class="bar"><i style="--w:${p * 100}%"></i></span><span class="pc">${Math.round(p * 100)}%</span></span>
+      </div>
+    </div>`;
+  };
+  app.innerHTML = `<section class="page biblioteca">
+    <div class="bib-topo"><div><h1>Biblioteca</h1><p class="sub mao">${list.length ? `${list.length} livro(s) na sua estante` : 'Sua estante está esperando'}</p></div>
+      <div class="bib-acoes">
+        <div class="seg-mini"><button data-m="grade" class="${modo === 'grade' ? 'on' : ''}" aria-label="Grade">▦</button><button data-m="lista" class="${modo === 'lista' ? 'on' : ''}" aria-label="Lista">☰</button></div>
+        <button class="btn redondo" id="add" aria-label="Adicionar livro">+</button>
+      </div></div>
+    ${list.length ? `<div class="estante ${modo}">${list.map(item).join('')}</div>`
+    : `<p class="empty">${masc('folix-placa', 'vazio')}Nenhum livro ainda.<br>Toque em <b>+</b> para adicionar um PDF ou EPUB.<br><br>Dica: PDF escaneado? Abra antes no Google Drive como Google Docs (faz o OCR) ou converta no Calibre para EPUB.</p>`}
   </section>`;
   app.querySelector('#add').onclick = () => picker.click();
-  app.querySelectorAll('.book').forEach(el => el.onclick = e => {
-    const del = e.target.dataset.del;
+  app.querySelectorAll('.seg-mini button').forEach(b => b.onclick = () => { ls.set('bibModo', b.dataset.m); showLibrary(); });
+  app.querySelectorAll('.livro').forEach(el => el.onclick = e => {
+    const del = e.target.closest('[data-del]')?.dataset.del;
     if (del) { e.stopPropagation(); return removeBook(del); }
-    openReader(el.dataset.id);
+    el.classList.add('abrindo');
+    setTimeout(() => openReader(el.dataset.id), 220);
   });
+  preencherCapas(app, list);
 }
 
 picker.onchange = async () => {
@@ -161,8 +186,8 @@ export const getMeta = id => metas().find(x => x.id === id);
 
 async function removeBook(id) {
   const b = getMeta(id);
-  if (!b || !confirm(`Remover "${b.title}" deste aparelho?`)) return;
-  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id); apagarMarcadoresDoLivro(id);
+  if (!b || !confirm(`Remover "${tituloLimpo(b.title)}" deste aparelho?`)) return;
+  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id); apagarCapa(id); apagarMarcadoresDoLivro(id);
   ls.set('books', metas().filter(x => x.id !== id));
   showLibrary();
 }

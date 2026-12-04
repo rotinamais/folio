@@ -1,5 +1,6 @@
 import { app, esc, go, getMetas, pushBack, prefs, applyPrefs } from './app.js';
 import { masc } from './mascote.js';
+import { preencherCapas, capaProvisoria, tituloLimpo } from './capas.js';
 import { openReader } from './reader.js';
 import { showCurso, pctCurso } from './course.js';
 import { user, login, logout, fraseDoDia, nomeUsuario, dadosPainel, lerMetas, salvarMetas, hojeISO } from './cloud.js';
@@ -68,7 +69,7 @@ export async function showHome() {
         <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button></div>
       </div>
     </div>
-    <div class="balao"><button class="mascote-vivo" id="mvivo" aria-label="Fólix">${masc(poseInicio(minHoje, metas.min_dia || 20))}</button><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
+    <div class="balao"><button class="mascote-vivo" id="mvivo" aria-label="Fólix">${poseInicio(minHoje, metas.min_dia || 20) === 'folix-hero-acenando' ? '<img class="masc vivo" src="img/mascote/folix-vivo.webp" alt="">' : masc(poseInicio(minHoje, metas.min_dia || 20))}</button><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
 
     <div class="stats">
       <div><b>${Math.round(minHoje)}</b><small>min hoje</small></div>
@@ -93,13 +94,14 @@ export async function showHome() {
       <div class="leg"><span><i class="l"></i>Leitura</span><span><i class="e"></i>Estudo</span><span>— meta diária</span></div>
     </div>
 
-    ${ultimo ? `<button class="card continuar" id="cont"><small>Continuar lendo</small><b>${esc(ultimo.title)}</b>
-      <span class="bar"><i style="width:${(ultimo.pct || 0) * 100}%"></i></span><small>${Math.round((ultimo.pct || 0) * 100)}% lido</small></button>` : ''}
+    ${ultimo ? `<button class="card continuar" id="cont"><div class="capa mini" data-capa="${ultimo.id}" style="background-image:${capaProvisoria(tituloLimpo(ultimo.title))}"></div>
+      <div class="ct"><small>Continuar lendo</small><b class="mao">${esc(tituloLimpo(ultimo.title))}</b>
+      <span class="bar"><i style="width:${(ultimo.pct || 0) * 100}%"></i></span><small>${Math.round((ultimo.pct || 0) * 100)}% lido · toque para abrir</small></div></button>` : ''}
 
     <div class="card">
       <div class="ch"><b>📚 Livros</b><small>${lidosMes}/${metas.livros_mes} concluído(s) este mês</small></div>
       <div class="bar"><i style="width:${Math.min(1, lidosMes / (metas.livros_mes || 1)) * 100}%"></i></div>
-      ${lendo.length ? lendo.slice(0, 6).map(b => `<div class="linha"><span>${esc(b.titulo)}</span><span class="pct">${Math.round((b.pct || 0) * 100)}%</span>
+      ${lendo.length ? lendo.slice(0, 6).map(b => `<div class="linha"><span>${esc(tituloLimpo(b.titulo))}</span><span class="pct">${Math.round((b.pct || 0) * 100)}%</span>
         <span class="bar fina"><i style="width:${(b.pct || 0) * 100}%"></i></span></div>`).join('') : '<p class="sub">Nenhum livro em andamento.</p>'}
       ${lidos.length ? `<p class="sub" style="margin:10px 0 0">✓ ${lidos.length} livro(s) concluído(s) no total</p>` : ''}
     </div>
@@ -124,6 +126,7 @@ export async function showHome() {
     ${!user ? `<p class="sub" style="text-align:center;font-size:13px">Sem login, o progresso fica só neste aparelho. Entre com a mesma conta do Rotina+ para sincronizar.</p>` : ''}
   </section>`;
 
+  if (ultimo) preencherCapas(app, [ultimo]);
   const mv = document.getElementById('mvivo'); mv.onclick = () => { mv.classList.remove('pula'); void mv.offsetWidth; mv.classList.add('pula'); };
   document.getElementById('tema').onclick = () => { prefs.theme = prefs.theme === 'escuro' ? 'claro' : 'escuro'; applyPrefs(); showHome(); };
   document.getElementById('conta').onclick = async () => {
