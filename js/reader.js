@@ -371,7 +371,7 @@ async function reflowMode(content) {
   const flow = document.getElementById('flow');
   // o Fólix abre cada capítulo (títulos principais)
   const caps = flow.querySelectorAll('h2');
-  if (caps.length && caps.length <= 80) caps.forEach((h, i) => h.insertAdjacentHTML('beforebegin', `<figure class="cap-masc">${masc(CAPITULO[i % CAPITULO.length])}</figure>`));
+  if (false && caps.length && caps.length <= 80) caps.forEach((h, i) => h.insertAdjacentHTML('beforebegin', `<figure class="cap-masc">${masc(CAPITULO[i % CAPITULO.length])}</figure>`));
   const G = 48;
   let page = 0, pages = 1, W = 0;
   const layout = (keepPct) => {

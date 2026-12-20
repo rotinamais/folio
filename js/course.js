@@ -24,6 +24,7 @@ export function pctCurso(curso, prog) {
 
 // ---------- Lista de cursos ----------
 export async function showStudies() {
+  document.body.classList.remove('reading');
   app.innerHTML = `<section class="page"><div class="balao">${masc('lumi-acenando')}<div><h1 style="margin:0">Estudos</h1><p class="sub" style="margin:4px 0 0">Eu sou a Profa. Lumi! Cursos em aulas, com questionário em cada aula e prova final.</p></div></div><div class="mods" id="mods">Carregando…</div></section>`;
   const list = await getJSON(BASE + 'index.json').catch(() => []);
   const prog = progressoCursos();
@@ -42,6 +43,7 @@ export async function showStudies() {
 
 // ---------- Página do curso ----------
 export async function showCurso(id) {
+  document.body.classList.remove('reading');
   const c = await getJSON(`${BASE}${id}/curso.json`);
   const prog = progressoCursos()[id] || {};
   const notas = ls.get('quizHist', []).filter(q => q.curso_id === id);

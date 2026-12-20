@@ -2,7 +2,8 @@
 import { ls } from './db.js';
 
 const BASE = 'img/mascote/';
-export const masc = (nome, cls = '') => `<img class="masc ${cls}" src="${BASE}${nome}.webp" alt="" loading="lazy" decoding="async">`;
+// mascotes desativados a pedido (dez/2026): não desenha nenhuma figura
+export const masc = () => '';
 export const sorteio = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // poses para o início dos capítulos (alterna em ordem, sempre igual no mesmo livro)
@@ -14,7 +15,7 @@ export function aviso(nome, titulo, texto, ms = 4500) {
   document.querySelector('.toastm')?.remove();
   const el = document.createElement('div');
   el.className = 'toastm';
-  el.innerHTML = `${masc(nome)}<div><b>${titulo}</b><span>${texto}</span></div>`;
+  el.innerHTML = `<div><b>${titulo}</b><span>${texto}</span></div>`;
   el.onclick = () => el.remove();
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));

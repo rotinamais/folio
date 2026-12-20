@@ -69,7 +69,7 @@ export async function showHome() {
         <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button></div>
       </div>
     </div>
-    <div class="balao"><button class="mascote-vivo" id="mvivo" aria-label="Fólix">${poseInicio(minHoje, metas.min_dia || 20) === 'folix-hero-acenando' ? '<img class="masc vivo" src="img/mascote/folix-vivo.webp" alt="">' : masc(poseInicio(minHoje, metas.min_dia || 20))}</button><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
+    <div class="balao"><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
 
     <div class="stats">
       <div><b>${Math.round(minHoje)}</b><small>min hoje</small></div>
@@ -127,7 +127,6 @@ export async function showHome() {
   </section>`;
 
   if (ultimo) preencherCapas(app, [ultimo]);
-  const mv = document.getElementById('mvivo'); mv.onclick = () => { mv.classList.remove('pula'); void mv.offsetWidth; mv.classList.add('pula'); };
   document.getElementById('tema').onclick = () => { prefs.theme = prefs.theme === 'escuro' ? 'claro' : 'escuro'; applyPrefs(); showHome(); };
   document.getElementById('conta').onclick = async () => {
     if (!user) return login();
