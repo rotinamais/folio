@@ -1,0 +1,296 @@
+{
+ "id": "python",
+ "icone": "🐍",
+ "titulo": "Python — do zero ao expert",
+ "subtitulo": "Do funcionamento do computador à construção de sistemas completos",
+ "fonte": "Conteúdo didático próprio, baseado na documentação oficial do Python (python.org) e em literatura de arquitetura de computadores.",
+ "aviso": "Pratique cada comando: digite em vez de copiar. Use o Google Colab, o Pydroid 3 ou o VS Code no PC.",
+ "aulas": [
+  {
+   "id": "aula-01",
+   "titulo": "Como o computador funciona: hardware, bits e bytes",
+   "resumo": "Modelo IPO, arquitetura de von Neumann, CPU, memória, binário, hexadecimal e codificação.",
+   "arquivo": "aula-01.md"
+  },
+  {
+   "id": "aula-02",
+   "titulo": "Do binário ao Python: linguagens, compilador e interpretador",
+   "resumo": "Linguagem de máquina, Assembly, alto nível, compilação × interpretação.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-03",
+   "titulo": "Por dentro do Python: do código-fonte ao bytecode",
+   "resumo": "Lexer, tokens, parser, AST, compilador, bytecode e a máquina virtual do CPython.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-04",
+   "titulo": "A CPU em ação: ciclo de instrução e sistema operacional",
+   "resumo": "Busca-decodifica-executa, pilha e heap, processos, chamadas de sistema.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-05",
+   "titulo": "Ambiente de trabalho",
+   "resumo": "Python no Windows, terminal, VS Code, pip e venv; Pydroid 3 e Google Colab.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-06",
+   "titulo": "Sintaxe, variáveis e tipos de dados",
+   "resumo": "Instrução, expressão, variável, int, float, str, bool, None, tipagem dinâmica.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-07",
+   "titulo": "Operadores, entrada e saída",
+   "resumo": "Aritméticos, comparação, lógicos, precedência, input(), print() e f-strings.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-08",
+   "titulo": "Decisões: if, elif e else",
+   "resumo": "Condições, blocos, indentação, operadores lógicos e match.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-09",
+   "titulo": "Laços de repetição: for e while",
+   "resumo": "Iteração, range, break, continue, acumuladores e contadores.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-10",
+   "titulo": "Listas e tuplas",
+   "resumo": "Sequências, índices, fatias, mutabilidade e list comprehension.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-11",
+   "titulo": "Dicionários, conjuntos e strings",
+   "resumo": "Chave-valor, set, métodos de texto e formatação.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-12",
+   "titulo": "Funções e escopo",
+   "resumo": "def, parâmetros, argumentos, return, escopo local e global, recursão.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-13",
+   "titulo": "Módulos, pacotes e pip",
+   "resumo": "import, biblioteca padrão, pacotes de terceiros e ambientes virtuais.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-14",
+   "titulo": "Arquivos: txt, csv e json",
+   "resumo": "open, with, modos de abertura, encoding e formatos de dados.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-15",
+   "titulo": "Erros e exceções",
+   "resumo": "Tipos de erro, traceback, try/except/finally, raise e depuração.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-16",
+   "titulo": "Algoritmos, pseudocódigo e fluxogramas",
+   "resumo": "Como pensar antes de codar: decompor, abstrair e validar.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-17",
+   "titulo": "POO I: classes e objetos",
+   "resumo": "Classe, instância, atributos, métodos e o self.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-18",
+   "titulo": "POO II: herança, encapsulamento e polimorfismo",
+   "resumo": "Os pilares da orientação a objetos na prática.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-19",
+   "titulo": "Arquitetura de software e clean code",
+   "resumo": "Camadas, responsabilidade única, nomes, padrões e refatoração.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-20",
+   "titulo": "Git e GitHub",
+   "resumo": "Versionamento, commit, branch, merge e repositório remoto.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-21",
+   "titulo": "pandas: dados de manutenção",
+   "resumo": "DataFrame, leitura de planilhas, filtros, agrupamentos e indicadores.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-22",
+   "titulo": "Gráficos e relatórios",
+   "resumo": "matplotlib e openpyxl: gráficos e planilhas automáticas.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-23",
+   "titulo": "Automação de tarefas",
+   "resumo": "Arquivos em lote, pastas, e-mails e agendamento.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-24",
+   "titulo": "APIs e web",
+   "resumo": "HTTP, requests, JSON e integração com serviços.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-25",
+   "titulo": "Apps e jogos",
+   "resumo": "Interfaces e laço de jogo com tkinter e pygame.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-26",
+   "titulo": "Python avançado",
+   "resumo": "Decorators, generators, context managers e type hints.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-27",
+   "titulo": "Testes e qualidade",
+   "resumo": "pytest, testes unitários, linters e boas práticas.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-28",
+   "titulo": "Programar com IA",
+   "resumo": "Como estruturar um prompt para gerar, revisar e depurar código.",
+   "arquivo": null
+  },
+  {
+   "id": "aula-29",
+   "titulo": "Projeto final",
+   "resumo": "Um sistema completo, do planejamento à entrega.",
+   "arquivo": null
+  }
+ ],
+ "prova": [
+  {
+   "p": "No modelo IPO, o que representa a letra P?",
+   "op": [
+    "Programa",
+    "Processamento",
+    "Processo",
+    "Periférico"
+   ],
+   "c": 1,
+   "exp": "IPO = Input, Process, Output: entrada, processamento e saída. Todo programa lê, transforma e entrega dados."
+  },
+  {
+   "p": "Qual a diferença entre programa e processo?",
+   "op": [
+    "Não há diferença",
+    "Programa é o arquivo parado; processo é o programa em execução",
+    "Processo é o arquivo; programa é a execução",
+    "Programa roda na GPU; processo na CPU"
+   ],
+   "c": 1,
+   "exp": "O programa fica no disco. Ao ser executado, é carregado na memória e vira um processo, que usa a CPU."
+  },
+  {
+   "p": "Qual registrador guarda o endereço da próxima instrução?",
+   "op": [
+    "ULA",
+    "PC (Program Counter)",
+    "Cache L1",
+    "Barramento de dados"
+   ],
+   "c": 1,
+   "exp": "O Program Counter aponta para a próxima instrução a ser buscada na memória."
+  },
+  {
+   "p": "Ordene da mais rápida para a mais lenta:",
+   "op": [
+    "RAM, cache, SSD, registrador",
+    "Registrador, cache, RAM, SSD",
+    "Cache, registrador, SSD, RAM",
+    "SSD, RAM, cache, registrador"
+   ],
+   "c": 1,
+   "exp": "Quanto mais perto da CPU, mais rápida, menor e mais cara: registrador, cache, RAM e, por último, o armazenamento."
+  },
+  {
+   "p": "Quantos valores diferentes cabem em um byte?",
+   "op": [
+    "8",
+    "128",
+    "255",
+    "256"
+   ],
+   "c": 3,
+   "exp": "Um byte tem 8 bits: 2 elevado a 8 = 256 combinações, de 0 a 255."
+  },
+  {
+   "p": "Quanto vale o hexadecimal FF em decimal?",
+   "op": [
+    "15",
+    "100",
+    "255",
+    "256"
+   ],
+   "c": 2,
+   "exp": "F = 15. FF = 15 × 16 + 15 = 255, o maior valor de um byte."
+  },
+  {
+   "p": "Por que o computador usa o sistema binário?",
+   "op": [
+    "Porque é mais fácil para humanos",
+    "Porque o transistor tem dois estados confiáveis",
+    "Porque economiza memória em relação ao decimal",
+    "Por tradição, sem motivo técnico"
+   ],
+   "c": 1,
+   "exp": "Distinguir dois níveis de tensão (ligado/desligado) é muito mais seguro contra ruído do que distinguir dez."
+  },
+  {
+   "p": "Um CSV mostra 'ManutenÃ§Ã£o' no lugar de 'Manutenção'. A causa mais provável é:",
+   "op": [
+    "Arquivo corrompido",
+    "Erro de digitação",
+    "Codificação lida diferente da gravada (UTF-8 × Latin-1)",
+    "Falta de memória RAM"
+   ],
+   "c": 2,
+   "exp": "O texto foi gravado em UTF-8 e lido como outra codificação. Informar encoding=\"utf-8\" na leitura resolve."
+  },
+  {
+   "p": "Em int(\"1101\", 2), o que são \"1101\" e 2?",
+   "op": [
+    "Retornos da função",
+    "Argumentos da função",
+    "Comentários",
+    "Registradores"
+   ],
+   "c": 1,
+   "exp": "São os argumentos: os dados entregues à função int. O valor devolvido, 13, é o retorno."
+  },
+  {
+   "p": "Qual comando devolve o caractere correspondente ao código 65?",
+   "op": [
+    "ord(65)",
+    "chr(65)",
+    "bin(65)",
+    "hex(65)"
+   ],
+   "c": 1,
+   "exp": "chr converte código em caractere (chr(65) → 'A'). ord faz o caminho inverso."
+  }
+ ]
+}

@@ -4,5 +4,11 @@
   "icone": "⚡",
   "titulo": "NBR 5410",
   "subtitulo": "Instalações elétricas de baixa tensão"
+ },
+ {
+  "id": "python",
+  "icone": "🐍",
+  "titulo": "Python",
+  "subtitulo": "Do zero ao expert"
  }
 ]
