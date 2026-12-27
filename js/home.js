@@ -3,6 +3,8 @@ import { masc } from './mascote.js';
 import { preencherCapas, capaProvisoria, tituloLimpo } from './capas.js';
 import { openReader } from './reader.js';
 import { showCurso, pctCurso } from './course.js';
+import { listaCursos } from './cursos.js';
+import { showConta } from './conta.js';
 import { user, login, logout, fraseDoDia, nomeUsuario, dadosPainel, lerMetas, salvarMetas, hojeISO } from './cloud.js';
 
 const saud = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
@@ -41,8 +43,7 @@ export async function showHome() {
   const [frase, nome, metas] = await Promise.all([fraseDoDia(), nomeUsuario(), lerMetas()]);
   const locais = getMetas();
   const dados = await dadosPainel(locais);
-  const cursosIdx = await fetch('courses/index.json').then(r => r.json()).catch(() => []);
-  const cursos = (await Promise.all(cursosIdx.map(c => fetch(`courses/${c.id}/curso.json`).then(r => r.json()).catch(() => null)))).filter(Boolean);
+  const cursos = await listaCursos();
 
   const hoje = dados.dias[hojeISO()] || { l: 0, e: 0 };
   const minHoje = hoje.l + hoje.e, pctMeta = Math.min(1, minHoje / (metas.min_dia || 20));
@@ -66,7 +67,7 @@ export async function showHome() {
       <div class="topo">
         <div><p class="sub" style="margin:0">${dataLonga()}</p>
         <h1 style="margin:2px 0 0;font-size:24px">${saud()}${nome ? ', ' + esc(nome) : ''}</h1></div>
-        <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Sincronizado' : 'Entrar'}</button></div>
+        <div class="chips"><button class="chip tema" id="tema" aria-label="Alternar tema claro/escuro">${document.body.dataset.theme === 'escuro' ? '☀️' : '🌙'}</button><button class="chip" id="conta">${user ? '☁️ Backup' : 'Entrar · Backup'}</button></div>
       </div>
     </div>
     <div class="balao"><div><h2 class="manchete">${tit}</h2><p>${subt}</p></div></div>
@@ -123,15 +124,12 @@ export async function showHome() {
       <div class="ch"><b>🎯 Metas</b><button class="link" id="edm">Editar</button></div>
       <p class="sub" style="margin:0">${metas.min_dia} min de leitura/estudo por dia · ${metas.livros_mes} livro(s) por mês</p>
     </div>
-    ${!user ? `<p class="sub" style="text-align:center;font-size:13px">Sem login, o progresso fica só neste aparelho. Entre com a mesma conta do Rotina+ para sincronizar.</p>` : ''}
+    ${!user ? `<p class="sub" style="text-align:center;font-size:13px">Sem login, livros e anotações ficam só neste aparelho. Toque em <b>Entrar · Backup</b> para ativar o backup.</p>` : ''}
   </section>`;
 
   if (ultimo) preencherCapas(app, [ultimo]);
   document.getElementById('tema').onclick = () => { prefs.theme = prefs.theme === 'escuro' ? 'claro' : 'escuro'; applyPrefs(); showHome(); };
-  document.getElementById('conta').onclick = async () => {
-    if (!user) return login();
-    if (confirm('Sair da conta neste aparelho? (vale também para o Rotina+)')) { await logout(); showHome(); }
-  };
+  document.getElementById('conta').onclick = () => { pushBack(() => showHome()); showConta(); };
   const ct = document.getElementById('cont'); if (ct) ct.onclick = () => openReader(ultimo.id);
   document.querySelectorAll('.curso').forEach(b => b.onclick = () => { go('estudos', true); pushBack(() => go('inicio')); showCurso(b.dataset.id); });
   document.getElementById('edm').onclick = () => {

@@ -27,5 +27,6 @@ export const db = {
 // Preferências e progresso (pequenos) no localStorage
 export const ls = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('folio:'+k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('folio:'+k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem('folio:'+k, JSON.stringify(v)); } catch {} if (!/^(bk|criar|meta[A-Z]|drive|pend)/.test(k)) dispatchEvent(new CustomEvent('folio:ls', { detail: k })); },
+  del(k) { try { localStorage.removeItem('folio:'+k); } catch {} dispatchEvent(new CustomEvent('folio:ls', { detail: k })); },
 };

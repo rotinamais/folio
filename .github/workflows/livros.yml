@@ -1,0 +1,25 @@
+name: Livros em PDF
+on:
+  push:
+    branches: [main]
+    paths: ['courses/**', 'js/livro.js', 'js/md.js', 'css/livro.css', 'livro.html', 'tools/gerar-livros.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: livros, cancel-in-progress: true }
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: (python3 -m http.server 8080 &) && sleep 2 && node tools/gerar-livros.mjs
+      - name: Salvar PDFs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add livros/*.pdf
+          git diff --cached --quiet || (git commit -m "Livros em PDF atualizados" && git pull --rebase && git push)

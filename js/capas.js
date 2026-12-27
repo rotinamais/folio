@@ -1,7 +1,7 @@
 // Capas dos livros: primeira página do PDF ou capa do EPUB, guardadas no aparelho.
 import { db } from './db.js';
 
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
+const PDFJS = new URL('../vendor/pdfjs/', import.meta.url).href;
 let lib;
 const pdfjs = async () => {
   if (!lib) { lib = await import(PDFJS + 'pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; }

@@ -1,9 +1,10 @@
 import { db, ls } from './db.js';
 import { app, esc, prefs, FONTS, getMeta, updateMeta, go, pushBack, voltar, painelAjustes, ligarAjustes, barraNav } from './app.js';
 import { iniciarTempo } from './cloud.js';
+import { baixarLivro } from './backup.js';
 import { masc, aviso, sorteio, CAPITULO } from './mascote.js';
 
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
+const PDFJS = new URL('../vendor/pdfjs/', import.meta.url).href;
 let pdfjsLib;
 async function loadPdfJs() {
   if (!pdfjsLib) {
@@ -18,8 +19,13 @@ let cur = null; // estado do leitor aberto
 
 export async function openReader(id) {
   const meta = getMeta(id);
-  const rec = await db.get('books', id);
-  if (!meta || !rec) return alert('Arquivo não encontrado neste aparelho.');
+  let rec = await db.get('books', id);
+  if (meta && !rec) {
+    aviso('', 'Baixando do backup…', 'O arquivo deste livro não está no aparelho. Buscando na nuvem/Drive.', 8000);
+    const blob = await baixarLivro(meta).catch(() => null);
+    if (blob) { rec = { id, blob }; await db.put('books', rec); document.querySelector('.toastm')?.remove(); }
+  }
+  if (!meta || !rec) return aviso('', 'Arquivo não encontrado', 'Este livro não está no aparelho nem no backup. Adicione o PDF/EPUB de novo pelo +.', 7000);
   updateMeta(id, { opened: Date.now() });
   document.body.classList.add('reading');
   iniciarTempo('leitura');
@@ -519,7 +525,7 @@ async function epubMode(content) {
   content.innerHTML = `<div class="epubbox" id="ep"></div>`;
   const book = ePub(await cur.blob.arrayBuffer());
   const rendition = book.renderTo('ep', { width: '100%', height: '100%', spread: 'none', flow: 'paginated' });
-  const fontsCss = document.querySelector('link[href*="fonts.googleapis"]').href;
+  const fontsCss = new URL('../vendor/fontes/fontes.css', import.meta.url).href;
   rendition.hooks.content.register(c => c.addStylesheet(fontsCss));
   const theme = () => {
     const cs = getComputedStyle(document.body);

@@ -1,6 +1,7 @@
 // Conta compartilhada com o Rotina+ (mesmo endereço = mesma sessão do Supabase)
 // e registro de progresso: local sempre, nuvem quando houver login.
 import { ls } from './db.js';
+import { nativo, googleNativo, googleSairNativo } from './nativo.js';
 
 const URL_SB = 'https://leagabhainbetyfsvhwv.supabase.co';
 const KEY = 'sb_publishable_7_YMsO1EItxdZWrfH2TIhw_v2U8Nvdb';
@@ -21,13 +22,26 @@ export const sb = window.supabase?.createClient(URL_SB, KEY, {
 export let user = null;
 export async function initAuth() {
   if (!sb) return null;
-  try { user = (await sb.auth.getSession()).data.session?.user || null; } catch { user = null; }
+  try {
+    const s = (await sb.auth.getSession()).data.session;
+    user = s?.user || null;
+    // voltou da tela do Google com permissão do Drive: guarda o acesso (vale ~1 h)
+    if (s?.provider_token && ls.get('pendDrive')) ls.set('driveToken', { t: s.provider_token, exp: Date.now() + 55 * 60000 });
+  } catch { user = null; }
+  sb.auth.onAuthStateChange((_e, s) => { user = s?.user || null; if (s?.provider_token && ls.get('pendDrive')) ls.set('driveToken', { t: s.provider_token, exp: Date.now() + 55 * 60000 }); });
   return user;
 }
-export function login() {
-  sb?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, ''), queryParams: { prompt: 'select_account' } } });
+export async function login() {
+  if (!sb) return;
+  if (nativo) {
+    const g = await googleNativo();
+    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: g.idToken });
+    if (error) throw error;
+    user = data.user; return user;
+  }
+  sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, ''), queryParams: { prompt: 'select_account' } } });
 }
-export async function logout() { await sb?.auth.signOut(); user = null; }
+export async function logout() { await sb?.auth.signOut(); if (nativo) await googleSairNativo(); user = null; ls.set('driveToken', null); }
 
 const q = async (p) => { try { const r = await p; if (r.error) throw r.error; return r.data; } catch (e) { console.warn('[nuvem]', e.message || e); return null; } };
 

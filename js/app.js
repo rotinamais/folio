@@ -4,6 +4,8 @@ import { showStudies } from './course.js';
 import { showHome } from './home.js';
 import { masc, aviso } from './mascote.js';
 import { preencherCapas, capaProvisoria, tituloLimpo, apagarCapa } from './capas.js';
+import { showConta } from './conta.js';
+import { puxarBackupNuvem, subirLivros, apagarLivroNuvem } from './backup.js';
 import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo, chaveTitulo } from './cloud.js';
 
 export const app = document.getElementById('app');
@@ -59,7 +61,7 @@ tabs.forEach(b => b.onclick = () => { b.classList.remove('pulo'); void b.offsetW
 export function go(tab, soMarcar) {
   aba = tab;
   if (tab !== 'inicio' && !guarda) { guarda = true; history.pushState({ folio: 0 }, ''); }
-  document.querySelector('.toastm')?.remove();
+  document.querySelector('.toastm')?.remove(); document.getElementById('livrop')?.remove();
   tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.body.classList.remove('reading');
   pararTempo();
@@ -153,6 +155,7 @@ export function showLibrary() {
     setTimeout(() => openReader(el.dataset.id), 220);
   });
   preencherCapas(app, list);
+  list.forEach(async b => { if (!(await db.get('books', b.id))) app.querySelector(`.livro[data-id="${b.id}"] .capa3d`)?.insertAdjacentHTML('beforeend', '<span class="nuvemsel" title="Arquivo no backup">☁️</span>'); });
 }
 
 picker.onchange = async () => {
@@ -168,6 +171,7 @@ picker.onchange = async () => {
     ls.set('books', m);
   }
   picker.value = '';
+  subirLivros();
   showLibrary();
   if (repetidos.length) aviso('folix-curioso', 'Esse já está na estante', `${repetidos.join(', ')} já estava na biblioteca, então não adicionei de novo.`);
 };
@@ -187,7 +191,7 @@ export const getMeta = id => metas().find(x => x.id === id);
 async function removeBook(id) {
   const b = getMeta(id);
   if (!b || !confirm(`Remover "${tituloLimpo(b.title)}" deste aparelho?`)) return;
-  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarMarcasDoLivro(id); apagarCapa(id); apagarMarcadoresDoLivro(id);
+  await db.del('books', id); await db.del('texts', id); removerLivroNuvem(id); apagarLivroNuvem(b); apagarMarcasDoLivro(id); apagarCapa(id); apagarMarcadoresDoLivro(id);
   ls.set('books', metas().filter(x => x.id !== id));
   showLibrary();
 }
@@ -195,4 +199,11 @@ async function removeBook(id) {
 // ---------- Início ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 if (navigator.storage?.persist) navigator.storage.persist();
-initAuth().then(() => { puxarNuvem(metas()); go('inicio'); });
+initAuth().then(async () => {
+  puxarNuvem(metas());
+  if (ls.get('pendDrive')) { go('inicio', true); pushBack(() => go('inicio')); return showConta(); }
+  go('inicio');
+  const n = await puxarBackupNuvem().catch(() => 0);
+  if (n) { aviso('', 'Backup restaurado', `${n} item(ns) trazido(s) da nuvem.`); if (aba === 'inicio' && !pilha.length) go('inicio'); }
+  subirLivros();
+});
