@@ -41,9 +41,30 @@ export const GOOGLE_WEB_CLIENT_ID = window.FOLIO_CFG?.googleWebClientId || '';
 export async function googleNativo(escopos = []) {
   const SL = P('SocialLogin');
   if (!SL) throw new Error('Login nativo indisponível');
+  if (!GOOGLE_WEB_CLIENT_ID) throw new Error('O login do app ainda não foi configurado (falta a credencial Android no Google Cloud). Enquanto isso, use "Gerar arquivo" para o backup.');
   if (!googleNativo.ok) { await SL.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } }); googleNativo.ok = true; }
   const r = await SL.login({ provider: 'google', options: { scopes: ['email', 'profile', ...escopos], forceRefreshToken: true } });
   const g = r?.result || r;
   return { idToken: g.idToken, accessToken: g.accessToken?.token || g.accessToken || null };
 }
 export async function googleSairNativo() { try { await P('SocialLogin')?.logout({ provider: 'google' }); } catch {} }
+
+// Aviso de versão nova do app nativo (o APK é gerado sozinho no GitHub quando o Fólio muda)
+const APK = 'https://github.com/rotinamais/Meus-Aplicativos/raw/main/F%C3%B3lio/Downloads/Folio.apk';
+export async function verificarAtualizacao(aviso) {
+  if (!nativo) return;
+  try {
+    const local = await (await fetch('app-build.json', { cache: 'no-store' })).json();
+    const r = await fetch('https://api.github.com/repos/rotinamais/folio/commits/main', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return;
+    const j = await r.json(), sha = j.sha, quando = new Date(j.commit?.committer?.date || 0).getTime();
+    // dá tempo para o GitHub gerar o APK (verificação a cada 3 h + compilação)
+    if (!sha || sha === local.sha || Date.now() - quando < 4 * 3600e3) return;
+    if (localStorage.getItem('folio:bkVersaoDispensada') === sha) return;
+    const el = document.createElement('div'); el.className = 'atualiza';
+    el.innerHTML = '<b>Nova versão do Fólio disponível</b><button id="atz">Baixar</button><button class="x" id="atx">✕</button>';
+    document.body.appendChild(el);
+    el.querySelector('#atz').onclick = () => { abrirExterno(APK); el.remove(); aviso?.('', 'Baixando o APK', 'Instale por cima: seus dados ficam.'); };
+    el.querySelector('#atx').onclick = () => { localStorage.setItem('folio:bkVersaoDispensada', sha); el.remove(); };
+  } catch {}
+}

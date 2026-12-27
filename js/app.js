@@ -5,6 +5,7 @@ import { showHome } from './home.js';
 import { masc, aviso } from './mascote.js';
 import { preencherCapas, capaProvisoria, tituloLimpo, apagarCapa } from './capas.js';
 import { showConta } from './conta.js';
+import { verificarAtualizacao, nativo } from './nativo.js';
 import { puxarBackupNuvem, subirLivros, apagarLivroNuvem } from './backup.js';
 import { initAuth, puxarNuvem, syncLivro, removerLivroNuvem, pararTempo, chaveTitulo } from './cloud.js';
 
@@ -197,7 +198,10 @@ async function removeBook(id) {
 }
 
 // ---------- Início ----------
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+if ('serviceWorker' in navigator) {
+  if (nativo) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); // no app nativo os arquivos já estão no APK
+  else navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+}
 if (navigator.storage?.persist) navigator.storage.persist();
 initAuth().then(async () => {
   puxarNuvem(metas());
@@ -206,4 +210,5 @@ initAuth().then(async () => {
   const n = await puxarBackupNuvem().catch(() => 0);
   if (n) { aviso('', 'Backup restaurado', `${n} item(ns) trazido(s) da nuvem.`); if (aba === 'inicio' && !pilha.length) go('inicio'); }
   subirLivros();
+  verificarAtualizacao(aviso);
 });
