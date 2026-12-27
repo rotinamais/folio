@@ -151,7 +151,8 @@ export async function tokenDrive(pedir = true, acao) {
   if (!pedir) return null;
   if (nativo) {
     const g = await googleNativo([DRIVE]);
-    if (g.idToken && !user) await sb.auth.signInWithIdToken({ provider: 'google', token: g.idToken });
+    if (g.idToken && !user) await sb.auth.signInWithIdToken({ provider: 'google', token: g.idToken, nonce: g.nonce });
+    if (!g.accessToken) throw new Error('O Google não liberou o acesso ao Drive. Tente de novo e aceite a permissão.');
     guardarToken(g.accessToken); return g.accessToken;
   }
   if (acao) ls.set('pendDrive', acao);

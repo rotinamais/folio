@@ -35,7 +35,7 @@ export async function login() {
   if (!sb) return;
   if (nativo) {
     const g = await googleNativo();
-    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: g.idToken });
+    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: g.idToken, nonce: g.nonce });
     if (error) throw error;
     user = data.user; return user;
   }

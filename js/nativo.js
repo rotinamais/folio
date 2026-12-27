@@ -38,14 +38,21 @@ export function abrirExterno(url) {
 
 // Login Google nativo (janela de contas do Android) → idToken para o Supabase
 export const GOOGLE_WEB_CLIENT_ID = window.FOLIO_CFG?.googleWebClientId || '';
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 export async function googleNativo(escopos = []) {
   const SL = P('SocialLogin');
   if (!SL) throw new Error('Login nativo indisponível');
   if (!GOOGLE_WEB_CLIENT_ID) throw new Error('O login do app ainda não foi configurado (falta a credencial Android no Google Cloud). Enquanto isso, use "Gerar arquivo" para o backup.');
   if (!googleNativo.ok) { await SL.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } }); googleNativo.ok = true; }
-  const r = await SL.login({ provider: 'google', options: { scopes: ['email', 'profile', ...escopos], forceRefreshToken: true } });
+  // nonce: o Google recebe o resumo (SHA-256) e o Supabase confere com o original
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const nonceHash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+  const options = { nonce: nonceHash, style: 'standard' };
+  if (escopos.length) options.scopes = escopos;
+  const r = await SL.login({ provider: 'google', options });
   const g = r?.result || r;
-  return { idToken: g.idToken, accessToken: g.accessToken?.token || g.accessToken || null };
+  if (!g?.idToken) throw new Error('O Google não devolveu o login. Tente de novo.');
+  return { idToken: g.idToken, nonce, accessToken: g.accessToken?.token || null };
 }
 export async function googleSairNativo() { try { await P('SocialLogin')?.logout({ provider: 'google' }); } catch {} }
 
