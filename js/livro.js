@@ -10,7 +10,7 @@ const Q = new URLSearchParams(location.search);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = 'abcd';
 const escurecer = h => '#' + h.replace('#', '').match(/../g).map(x => Math.round(parseInt(x, 16) * 0.55).toString(16).padStart(2, '0')).join('');
-const PALETA = { nbr5410: ['#16304D', '#F2B705'], python: ['#1B3A57', '#FFD43B'] };
+const PALETA = {}; // todos os livros: meia-noite e champanhe
 
 function capa(c, cor, cor2, n) {
   const ano = new Date().getFullYear();
@@ -37,7 +37,7 @@ const gabarito = (qs, titulo) => `<div class="gab"><h3>${titulo}</h3><ol>${qs.ma
 
 async function montar() {
   const c = await lerCurso(Q.get('c'));
-  const [cor, cor2] = [c.cor || PALETA[c.id]?.[0] || '#1F3A52', c.cor2 || PALETA[c.id]?.[1] || '#8FB4D3'];
+  const [cor, cor2] = [c.cor || PALETA[c.id]?.[0] || '#0F1A33', c.cor2 || PALETA[c.id]?.[1] || '#D9B65C'];
   document.documentElement.style.setProperty('--c1', cor);
   document.documentElement.style.setProperty('--c2', cor2);
   document.title = c.titulo;

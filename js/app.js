@@ -23,8 +23,9 @@ export const FONTS = {
 };
 export const FONT_NOMES = { Literata: 'Literata', Merriweather: 'Merriweather', Lora: 'Lora', Atkinson: 'Atkinson', Nunito: 'Nunito', Comic: 'Comic' };
 const MARGENS = { estreita: 12, media: 22, larga: 40 };
-export const prefs = Object.assign({ theme: 'claro', font: 'Literata', size: 19, lh: 1.6, margem: 'media' }, ls.get('prefs', {}));
+export const prefs = Object.assign({ theme: 'escuro', font: 'Literata', size: 19, lh: 1.6, margem: 'media' }, ls.get('prefs', {}));
 if (!FONTS[prefs.font]) prefs.font = 'Literata';
+if (!ls.get('paletaV2')) { prefs.theme = 'escuro'; ls.set('paletaV2', 1); } // nova paleta: começa no escuro (dá para trocar no 🌙/☀️)
 export function applyPrefs() {
   document.body.dataset.theme = prefs.theme;
   const r = document.documentElement.style;

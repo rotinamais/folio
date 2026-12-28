@@ -11,7 +11,7 @@ const pdfjs = async () => {
 export const tituloLimpo = t => (t || '').replace(/\(\s*pdfdrive\s*\)/ig, '').replace(/\s*\(\s*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
 // capa provisória (enquanto a real não fica pronta ou se não houver)
-const PALETAS = [['#3E6A8A', '#2B4C66'], ['#4E5D6C', '#2F3B47'], ['#2F7A78', '#1F4E4D'], ['#5B6B8C', '#37415A'], ['#6B7785', '#3C4651'], ['#8A6E4B', '#56432C']];
+const PALETAS = [['#1B2A4A', '#0B1220'], ['#2C3E66', '#141D30'], ['#1F4E5A', '#0E2A33'], ['#4A3A1F', '#1E170C'], ['#3B2F55', '#171126'], ['#6B5320', '#2A2009']];
 export function capaProvisoria(titulo) {
   let h = 0; for (const c of titulo || '') h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = PALETAS[h % PALETAS.length];
