@@ -167,7 +167,7 @@ body[data-theme=escuro] .box.norma{background:#2d2614;color:#ecd9a6}
 body:not(.reading){background-image:var(--pattern);background-size:100% auto;background-repeat:repeat-y}
 h1{font-family:'Atkinson Hyperlegible',sans-serif;font-weight:700;letter-spacing:-.02em}
 .page h1{font-size:30px}
-.btn{background:var(--accent);box-shadow:0 6px 16px color-mix(in oklab,var(--accent) 35%,transparent)}
+.btn{background:var(--accent);box-shadow:none}
 .card,.kpi,.mod,.aula,.book{box-shadow:0 2px 10px rgba(31,41,51,.07)}
 body[data-theme=escuro] .card,body[data-theme=escuro] .kpi,body[data-theme=escuro] .mod,body[data-theme=escuro] .aula,body[data-theme=escuro] .book{box-shadow:none}
 /* barra de abas flutuante */
@@ -434,3 +434,14 @@ body[data-theme=escuro] .mod .em,body[data-theme=escuro] .aula .num{background:#
 .pagina h2,.pagina h3{color:var(--accent)}
 body[data-theme=claro] .pagina h2{color:var(--accent)}
 .tag{color:var(--ouro);background:color-mix(in oklab,var(--ouro) 15%,transparent)}
+
+/* Botões sem sombra e pares do mesmo tamanho (28/12/2026) */
+.btn,.btn.ghost,.btn:hover,.btn:active{box-shadow:none!important;text-align:center}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.botoes>.btn:only-child{grid-column:1 / -1}
+.botoes>.btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;margin:0}
+.conta .card>.btn{width:100%;min-height:48px}
+.pagina.fim .btn{display:block;width:min(320px,100%);margin:10px auto;min-height:52px}
+.pagina.fim p{margin:0}
+.folhabox .btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center}
+.botoes:has(>.btn:nth-child(3)){grid-template-columns:repeat(3,1fr)}.botoes:has(>.btn:nth-child(3))>.btn{padding:10px 8px;font-size:14px}

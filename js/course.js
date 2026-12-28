@@ -201,7 +201,7 @@ async function abrirAula(c, idx, substituir, pgInicial) {
     slide.scrollTop = 0;
     slide.innerHTML = fim
       ? `<div class="pagina fim"><h2>Fim da aula ${idx + 1}</h2><p>${esc(a.titulo)}</p>
-          ${aula.quiz.length ? `<button class="btn" id="qz">Questionário da aula (${aula.quiz.length} perguntas)</button>` : ''}
+          ${aula.quiz.length ? `<button class="btn" id="qz">Questionário · ${aula.quiz.length} perguntas</button>` : ''}
           ${c.aulas[idx + 1]?.arquivo ? `<p><button class="btn ghost" id="prox">Próxima aula →</button></p>` : ''}
           <p><button class="btn ghost" id="vt">Voltar ao curso</button></p></div>`
       : `<article class="pagina">${pg === 0 ? `<p class="dicamk">Dica: selecione um trecho para marcar com cor ou anotar. O ✎ embaixo cria uma anotação para a tela.</p>` : ''}${md(aula.paginas[pg])}</article>`;
